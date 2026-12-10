@@ -1,5 +1,40 @@
 <!doctype html>
-<html lang="ru" data-version="1.0.6"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Мой проект</title><style>:root{color-scheme:only light}html,body{margin:0;width:100%;min-height:100vh;background:#ffffff !important;color:#111111 !important}body{position:relative}</style></head><body><div style="position:fixed;left:16px;bottom:16px;padding:10px 16px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#444;font:14px Arial,sans-serif">Версия 1.0.6</div><script>
+<html lang="ru" data-version="1.1.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c8e7f5}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.1.0</div><script>
+(()=>{
+ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ const W=1280,H=720,floor=610;
+ const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true};
+ const keys=new Set();let jumpQueued=false,raf=0,last=0,accumulator=0;
+ function down(e){if(['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat&&['KeyW','ArrowUp','Space'].includes(e.code))jumpQueued=true;}}
+ function up(e){keys.delete(e.code)}
+ function blur(){keys.clear();jumpQueued=false;last=0;accumulator=0;}
+ addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);
+ function step(dt){
+  const direction=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  const target=direction*360,rate=direction?2400:3000;
+  player.vx+=Math.max(-rate*dt,Math.min(rate*dt,target-player.vx));
+  if(jumpQueued&&player.grounded){player.vy=-690;player.grounded=false;}
+  jumpQueued=false;player.vy+=1900*dt;
+  player.x+=player.vx*dt;player.y+=player.vy*dt;
+  if(player.y+player.h>=floor){player.y=floor-player.h;player.vy=0;player.grounded=true;}
+  if(player.x<0){player.x=0;player.vx=0;}
+  if(player.x+player.w>W){player.x=W-player.w;player.vx=0;}
+ }
+ function draw(){
+  const ratio=Math.min(devicePixelRatio||1,2);
+  const width=Math.max(1,Math.round(innerWidth*ratio)),height=Math.max(1,Math.round(innerHeight*ratio));
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#c8e7f5';ctx.fillRect(0,0,width,height);
+  const scale=Math.min(width/W,height/H);ctx.setTransform(scale,0,0,scale,(width-W*scale)/2,(height-H*scale)/2);
+  ctx.fillStyle='#000';ctx.fillRect(0,floor,W,H-floor);
+  ctx.fillStyle='#37b854';ctx.fillRect(player.x,player.y,player.w,player.h);
+ }
+ function frame(now){if(!last)last=now;accumulator+=Math.min((now-last)/1000,.05);last=now;
+  while(accumulator>=1/120){step(1/120);accumulator-=1/120;}draw();raf=requestAnimationFrame(frame);}
+ raf=requestAnimationFrame(frame);
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);};
+})();
+</script><script>
 (()=>{
  if(window.__updateTimer)clearInterval(window.__updateTimer);
  let busy=false;
@@ -19,6 +54,7 @@
    current=version;
    clearInterval(window.__updateTimer);
    // Replace content without navigating or reloading the browser tab.
+   if(window.__gameCleanup)window.__gameCleanup();
    document.title=doc.title;
    document.documentElement.dataset.version=version;
    document.head.innerHTML=doc.head.innerHTML;
