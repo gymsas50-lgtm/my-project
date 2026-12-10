@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru" data-version="1.2.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.0</div><script>
+<html lang="ru" data-version="1.2.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.1</div><script>
 (()=>{
  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
  const W=1280,H=720,floor=610;
- const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true,facing:1};
+ const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true,facing:1,walk:0};
  const dummy={x:920,y:floor-64,w:40,h:64,hit:0};
  const mouse={x:400,y:floor-32};
  const bullets=[],sparks=[];let firing=false,cooldown=0,recoil=0,flash=0,flashX=0,flashY=0,flashAngle=0;
@@ -48,10 +48,37 @@
   player.vx+=Math.max(-rate*dt,Math.min(rate*dt,target-player.vx));
   if(jumpQueued&&player.grounded){player.vy=-690;player.grounded=false;}
   jumpQueued=false;player.vy+=1900*dt;
+  player.walk+=Math.abs(player.vx)*dt*.045;
   player.x+=player.vx*dt;player.y+=player.vy*dt;
   if(player.y+player.h>=floor){player.y=floor-player.h;player.vy=0;player.grounded=true;}
   if(player.x<0){player.x=0;player.vx=0;}
   if(player.x+player.w>W){player.x=W-player.w;player.vx=0;}
+ }
+ function drawCharacter(actor,isDummy){
+  const moving=!isDummy&&Math.abs(player.vx)>8;
+  const stride=moving?Math.sin(player.walk)*5:0;
+  const airborne=!isDummy&&!player.grounded;
+  const facing=isDummy?1:(Math.cos(aimAngle())<0?-1:1);
+  const hit=isDummy&&dummy.hit>0;
+  ctx.save();ctx.translate(actor.x+actor.w/2,actor.y);ctx.scale(facing,1);
+  // Boots and trouser legs fit inside the original collision box.
+  ctx.fillStyle=hit?'#a8bfae':'#25352e';
+  ctx.fillRect(-12-stride*.4,40,10,airborne?18:20-Math.max(0,stride));
+  ctx.fillRect(3+stride*.4,40,10,airborne?16:20+Math.min(0,stride));
+  ctx.fillStyle=hit?'#bdc7bf':'#17201e';
+  ctx.fillRect(-14-stride*.4,airborne?55:57-Math.max(0,stride),14,7);
+  ctx.fillRect(2+stride*.4,airborne?53:57+Math.min(0,stride),15,7);
+  // Compact green jacket with a modest collar and front seam.
+  ctx.fillStyle=hit?'#c3e3c5':'#268c3e';
+  ctx.beginPath();ctx.moveTo(-10,21);ctx.lineTo(10,21);ctx.lineTo(16,28);ctx.lineTo(14,43);ctx.lineTo(-14,43);ctx.lineTo(-16,28);ctx.closePath();ctx.fill();
+  ctx.fillStyle=hit?'#abd4b0':'#1c6c31';ctx.fillRect(-13,39,26,5);ctx.fillRect(-5,20,10,5);
+  ctx.fillStyle=hit?'#d4ebd6':'#40a154';ctx.fillRect(-11,26,4,12);
+  ctx.fillStyle=hit?'#93b59b':'#205e30';ctx.fillRect(2,26,2,13);
+  ctx.fillStyle=hit?'#ffe4c9':'#e1b48a';ctx.fillRect(-9,5,20,17);ctx.fillRect(9,12,4,6);
+  ctx.fillStyle=hit?'#b1b9b0':'#293d30';ctx.fillRect(-11,3,23,7);ctx.fillRect(-11,8,5,8);
+  ctx.fillStyle=hit?'#d3e5cf':'#3a9850';ctx.fillRect(-12,1,25,6);ctx.fillRect(9,5,7,3);
+  ctx.fillStyle='#26322d';ctx.fillRect(7,11,2,3);
+  ctx.restore();
  }
  function draw(){
   const ratio=Math.min(devicePixelRatio||1,2);
@@ -62,9 +89,8 @@
   ctx.fillStyle='#000';
   const left=(width-W*scale)/2,top=(height-H*scale)/2;
   ctx.fillRect(-left/scale,floor,width/scale,(height-top)/scale-floor);
-  ctx.fillStyle=dummy.hit>0?'#c3e3c5':'#268c3e';ctx.fillRect(dummy.x,dummy.y,dummy.w,dummy.h);
-  ctx.fillStyle='#263746';ctx.font='14px Arial';ctx.textAlign='center';ctx.fillText('Манекен',dummy.x+dummy.w/2,dummy.y-13);
-  ctx.fillStyle='#268c3e';ctx.fillRect(player.x,player.y,player.w,player.h);
+  drawCharacter(dummy,true);
+  drawCharacter(player,false);
   // Pistol orbits the player and aims directly at the pointer.
   const cx=player.x+player.w/2,cy=player.y+player.h/2;
   const aim=Math.atan2(mouse.y-cy,mouse.x-cx);
