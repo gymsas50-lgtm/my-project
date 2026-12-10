@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru" data-version="1.1.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c8e7f5}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.1.3</div><script>
+<html lang="ru" data-version="1.1.4"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c8e7f5}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.1.4</div><script>
 (()=>{
  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
  const W=1280,H=720,floor=610;
- const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true};
+ const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true,facing:1};
  const keys=new Set();let jumpQueued=false,raf=0,last=0,accumulator=0;
  function down(e){if(['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat&&['KeyW','ArrowUp','Space'].includes(e.code))jumpQueued=true;}}
  function up(e){keys.delete(e.code)}
@@ -11,6 +11,7 @@
  addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);
  function step(dt){
   const direction=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  if(direction)player.facing=direction;
   const target=direction*360,rate=direction?2400:3000;
   player.vx+=Math.max(-rate*dt,Math.min(rate*dt,target-player.vx));
   if(jumpQueued&&player.grounded){player.vy=-690;player.grounded=false;}
@@ -29,7 +30,16 @@
   ctx.fillStyle='#000';
   const left=(width-W*scale)/2,top=(height-H*scale)/2;
   ctx.fillRect(-left/scale,floor,width/scale,(height-top)/scale-floor);
-  ctx.fillStyle='#39ff14';ctx.fillRect(player.x,player.y,player.w,player.h);
+  ctx.fillStyle='#268c3e';ctx.fillRect(player.x,player.y,player.w,player.h);
+  // Side-view arm and pistol, mirrored with the walking direction.
+  ctx.save();ctx.translate(player.x+player.w/2,player.y+29);ctx.scale(player.facing,1);
+  ctx.fillStyle='#207a35';ctx.fillRect(9,0,23,11);
+  ctx.fillStyle='#1b2028';ctx.fillRect(28,-7,27,10);
+  ctx.fillStyle='#444c56';ctx.fillRect(29,-8,24,3);
+  ctx.fillStyle='#272c33';ctx.fillRect(29,2,8,13);
+  ctx.fillStyle='#15191e';ctx.fillRect(53,-6,3,7);
+  ctx.fillStyle='#35a34d';ctx.fillRect(24,1,9,8);
+  ctx.restore();
  }
  function frame(now){if(!last)last=now;accumulator+=Math.min((now-last)/1000,.05);last=now;
   while(accumulator>=1/120){step(1/120);accumulator-=1/120;}draw();raf=requestAnimationFrame(frame);}
