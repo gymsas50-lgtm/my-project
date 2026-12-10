@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.3.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#fff;border-radius:50%;box-shadow:0 0 2px #000;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор · Shift — быстрее</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.4.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -23,30 +23,45 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  box(1.28,2.2,.12,wood,0,1.1,-4.98);
  for(const x of [-.73,.73])box(.12,2.36,.23,wood,x,1.18,-4.93);box(1.58,.12,.23,wood,0,2.34,-4.93);
  const knob=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),new THREE.MeshStandardMaterial({color:'#a99a71',metalness:.75,roughness:.35}));knob.position.set(.45,1.05,-4.86);scene.add(knob);
- // One plain wooden table.
- box(2.1,.13,1.1,wood,2.8,.85,-1.5,true);
- for(const x of [1.92,3.68])for(const z of [-1.92,-1.08])box(.12,.8,.12,wood,x,.4,z);
- // One compact cast-iron stove and its flue.
- box(.95,1.05,.78,iron,-3.9,.67,-3.5,true);
- for(const x of [-4.23,-3.57])for(const z of [-3.75,-3.25])box(.10,.18,.1,iron,x,.09,z);
- box(1.04,.08,.87,iron,-3.9,1.235,-3.5);
- const stoveFace=new THREE.MeshStandardMaterial({color:'#15191c',roughness:.8,metalness:.4});box(.68,.61,.045,stoveFace,-3.9,.73,-3.085);
- box(.045,.25,.06,iron,-3.63,.74,-3.04);
- const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,2,18),iron);pipe.position.set(-4.1,2.25,-3.65);scene.add(pipe);
+ // Wooden table set along the right side wall.
+ box(1.1,.13,2.1,wood,5.22,.85,-.6,true);
+ for(const x of [4.82,5.62])for(const z of [-1.48,.28])box(.12,.8,.12,wood,x,.4,z);
+ // Modern freestanding cooker: enamel body, dark oven glass and ceramic hob.
+ const enamel=new THREE.MeshStandardMaterial({color:'#e5e7e8',roughness:.35,metalness:.18});
+ const glass=new THREE.MeshStandardMaterial({color:'#101a22',roughness:.18,metalness:.35});
+ const steel=new THREE.MeshStandardMaterial({color:'#aab4ba',roughness:.28,metalness:.8});
+ box(1.1,1.04,.85,enamel,-3.9,.57,-4.37,true);
+ box(1.14,.055,.9,glass,-3.9,1.115,-4.37);
+ box(.87,.65,.025,glass,-3.9,.55,-3.935);
+ box(.91,.035,.045,steel,-3.9,.91,-3.90);
+ box(.90,.045,.045,steel,-3.9,.89,-3.855);
+ box(1.04,.07,.03,iron,-3.9,.11,-3.93);
+ for(let i=0;i<4;i++){
+  const knob=new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.025,18),steel);knob.rotation.x=Math.PI/2;knob.position.set(-4.24+i*.225,1.025,-3.927);scene.add(knob);
+ }
+ for(const x of [-4.16,-3.64])for(const z of [-4.61,-4.12]){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.007,6,40),steel);ring.rotation.x=Math.PI/2;ring.position.set(x,1.147,z);scene.add(ring);
+ }
+ // Stainless cooking pot on the front-left burner, with lid and two handles.
+ const pot=new THREE.Mesh(new THREE.CylinderGeometry(.19,.175,.25,40),steel);pot.position.set(-4.16,1.28,-4.12);scene.add(pot);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.012,8,40),steel);rim.rotation.x=Math.PI/2;rim.position.set(-4.16,1.41,-4.12);scene.add(rim);
+ const lid=new THREE.Mesh(new THREE.SphereGeometry(.19,32,12,0,Math.PI*2,0,Math.PI/2),steel);lid.scale.y=.22;lid.position.set(-4.16,1.41,-4.12);scene.add(lid);
+ box(.07,.035,.045,iron,-4.16,1.465,-4.12);
+ for(const side of [-1,1]){box(.09,.028,.10,iron,-4.16+side*.23,1.35,-4.12);}
  const roomLight=new THREE.PointLight(0xffe6c6,32,18,2);roomLight.position.set(0,2.8,0);scene.add(roomLight);
  function blocked(x,z){return obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);}
  const keys=new Set(),prompt=document.getElementById('prompt');let yaw=0,pitch=-.12,vx=0,vz=0,last=0,raf=0;
  function begin(){const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
  function lock(){keys.clear();prompt.hidden=document.pointerLockElement===renderer.domElement;}
  function move(e){if(document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.002;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002,-1.4,1.4);}
- function down(e){if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
+ function down(e){if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
  function up(e){keys.delete(e.code);}function blur(){keys.clear();vx=vz=0;}
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  renderer.domElement.addEventListener('click',begin);prompt.addEventListener('click',begin);document.addEventListener('pointerlockchange',lock);addEventListener('mousemove',move);addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);addEventListener('resize',resize);
  function frame(now){const dt=last?Math.min((now-last)/1000,.04):0;last=now;const active=document.pointerLockElement===renderer.domElement;
  let f=active?(Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))):0;
  let r=active?(Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))):0;
- if(f&&r){f*=Math.SQRT1_2;r*=Math.SQRT1_2;}const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3.4,blend=1-Math.exp(-12*dt);
+ if(f&&r){f*=Math.SQRT1_2;r*=Math.SQRT1_2;}const speed=3.4,blend=1-Math.exp(-12*dt);
  vx+=((r*Math.cos(yaw)-f*Math.sin(yaw))*speed-vx)*blend;vz+=((-f*Math.cos(yaw)-r*Math.sin(yaw))*speed-vz)*blend;
  const nx=THREE.MathUtils.clamp(camera.position.x+vx*dt,-5.63,5.63),nz=THREE.MathUtils.clamp(camera.position.z+vz*dt,-4.63,4.63);
  if(!blocked(nx,camera.position.z))camera.position.x=nx;
