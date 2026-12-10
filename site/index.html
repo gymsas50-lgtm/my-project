@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.4.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.4.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -18,11 +18,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  box(12,.2,10,wallMat,0,3.3,0);
  box(.2,3.3,10,wallMat,-6,1.65,0);box(.2,3.3,10,wallMat,6,1.65,0);
  box(12,3.3,.2,wallMat,0,1.65,5);
- // Door opening in the far wall, with a closed wooden door.
+ // Door jambs line the complete opening; trim overlaps the wall edges.
  box(5.3,3.3,.2,wallMat,-3.35,1.65,-5);box(5.3,3.3,.2,wallMat,3.35,1.65,-5);box(1.4,1.05,.2,wallMat,0,2.775,-5);
- box(1.28,2.2,.12,wood,0,1.1,-4.98);
- for(const x of [-.73,.73])box(.12,2.36,.23,wood,x,1.18,-4.93);box(1.58,.12,.23,wood,0,2.34,-4.93);
- const knob=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),new THREE.MeshStandardMaterial({color:'#a99a71',metalness:.75,roughness:.35}));knob.position.set(.45,1.05,-4.86);scene.add(knob);
+ const doorWood=new THREE.MeshStandardMaterial({color:'#6b4932',roughness:.78}),trimWood=new THREE.MeshStandardMaterial({color:'#513b2c',roughness:.85}),seamMat=new THREE.MeshStandardMaterial({color:'#211d19',roughness:1}),hardware=new THREE.MeshStandardMaterial({color:'#a3a6a0',metalness:.8,roughness:.3});
+ // Dark rebate behind the leaf prevents seeing the exterior through its seams.
+ box(1.4,2.25,.025,seamMat,0,1.125,-5.095);
+ for(const x of [-.65,.65])box(.1,2.25,.24,trimWood,x,1.125,-5);
+ box(1.4,.10,.24,trimWood,0,2.20,-5);
+ box(1.185,2.14,.095,doorWood,0,1.075,-4.985);
+ for(const x of [-.735,.735])box(.15,2.34,.07,trimWood,x,1.17,-4.84);
+ box(1.62,.15,.07,trimWood,0,2.265,-4.84);
+ // Two shallow raised panels, not open holes.
+ box(.94,.80,.018,wood,0,1.60,-4.929);box(.94,.76,.018,wood,0,.58,-4.929);
+ box(.075,.19,.022,hardware,.44,1.08,-4.912);box(.16,.035,.055,hardware,.39,1.11,-4.884);
+ for(const y of [.38,1.85])box(.035,.13,.04,hardware,-.587,y,-4.915);
  // Wooden table set along the right side wall.
  box(1.1,.13,2.1,wood,5.22,.85,-.6,true);
  for(const x of [4.82,5.62])for(const z of [-1.48,.28])box(.12,.8,.12,wood,x,.4,z);
