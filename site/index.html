@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="ru" data-version="1.1.9"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c8e7f5}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.1.9</div><script>
+<html lang="ru" data-version="1.2.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.0</div><script>
 (()=>{
  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
  const W=1280,H=720,floor=610;
  const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true,facing:1};
+ const dummy={x:920,y:floor-64,w:40,h:64,hit:0};
  const mouse={x:400,y:floor-32};
  const bullets=[],sparks=[];let firing=false,cooldown=0,recoil=0,flash=0,flashX=0,flashY=0,flashAngle=0;
  function aimAngle(){return Math.atan2(mouse.y-player.y-player.h/2,mouse.x-player.x-player.w/2);}
@@ -25,9 +26,17 @@
  addEventListener('pointermove',moveMouse);
  addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);
  function step(dt){
+  dummy.hit=Math.max(0,dummy.hit-dt);
   cooldown=Math.max(0,cooldown-dt);recoil*=Math.exp(-23*dt);flash=Math.max(0,flash-dt);
   if(firing&&cooldown<=0){shoot();cooldown=.18;}
   for(let i=bullets.length-1;i>=0;i--){const b=bullets[i],oldX=b.x,oldY=b.y;b.x+=b.dx*1900*dt;b.y+=b.dy*1900*dt;b.life-=dt;
+   // Segment/rectangle intersection: fast bullets cannot skip through the dummy.
+   let enter=0,exit=1,hit=true;
+   for(const [origin,delta,min,max] of [[oldX,b.x-oldX,dummy.x,dummy.x+dummy.w],[oldY,b.y-oldY,dummy.y,dummy.y+dummy.h]]){
+    if(Math.abs(delta)<1e-9){if(origin<min||origin>max)hit=false;}
+    else{let t0=(min-origin)/delta,t1=(max-origin)/delta;if(t0>t1)[t0,t1]=[t1,t0];enter=Math.max(enter,t0);exit=Math.min(exit,t1);if(enter>exit)hit=false;}
+   }
+   if(hit&&enter<=1&&exit>=0){dummy.hit=.12;burst(oldX+(b.x-oldX)*enter,oldY+(b.y-oldY)*enter);bullets.splice(i,1);continue;}
    if(b.y>=floor&&b.dy>0){const f=(floor-oldY)/(b.y-oldY);burst(oldX+(b.x-oldX)*f,floor);bullets.splice(i,1);}
    else if(b.life<=0||b.x < -300||b.x>W+300||b.y < -300)bullets.splice(i,1);
   }
@@ -48,11 +57,13 @@
   const ratio=Math.min(devicePixelRatio||1,2);
   const width=Math.max(1,Math.round(innerWidth*ratio)),height=Math.max(1,Math.round(innerHeight*ratio));
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#c8e7f5';ctx.fillRect(0,0,width,height);
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#7797ad';ctx.fillRect(0,0,width,height);
   const scale=Math.min(width/W,height/H);ctx.setTransform(scale,0,0,scale,(width-W*scale)/2,(height-H*scale)/2);
   ctx.fillStyle='#000';
   const left=(width-W*scale)/2,top=(height-H*scale)/2;
   ctx.fillRect(-left/scale,floor,width/scale,(height-top)/scale-floor);
+  ctx.fillStyle=dummy.hit>0?'#c3e3c5':'#268c3e';ctx.fillRect(dummy.x,dummy.y,dummy.w,dummy.h);
+  ctx.fillStyle='#263746';ctx.font='14px Arial';ctx.textAlign='center';ctx.fillText('Манекен',dummy.x+dummy.w/2,dummy.y-13);
   ctx.fillStyle='#268c3e';ctx.fillRect(player.x,player.y,player.w,player.h);
   // Pistol orbits the player and aims directly at the pointer.
   const cx=player.x+player.w/2,cy=player.y+player.h/2;
