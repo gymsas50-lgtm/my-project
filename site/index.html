@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.2.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}</style></head><body><div id="scene"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор · Shift — быстрее</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.3.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#fff;border-radius:50%;box-shadow:0 0 2px #000;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор · Shift — быстрее</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -8,10 +8,33 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><script>
 (()=>{
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.getElementById('scene').append(renderer.domElement);
- const scene=new THREE.Scene();scene.background=new THREE.Color('#cbd5dd');scene.fog=new THREE.Fog('#cbd5dd',65,180);
- const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,250);camera.rotation.order='YXZ';camera.position.set(0,1.72,5);
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#282b2e');
+ const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,250);camera.rotation.order='YXZ';camera.position.set(0,1.72,3.5);
  scene.add(new THREE.HemisphereLight(0xffffff,0x777777,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-15,30,10);scene.add(light);
- const ground=new THREE.Mesh(new THREE.BoxGeometry(200,1,200),new THREE.MeshStandardMaterial({color:'#80858a',roughness:1}));ground.position.y=-.5;scene.add(ground);
+ const wallMat=new THREE.MeshStandardMaterial({color:'#b4b0a5',roughness:1}),floorMat=new THREE.MeshStandardMaterial({color:'#777b7e',roughness:1}),wood=new THREE.MeshStandardMaterial({color:'#73533b',roughness:.9}),iron=new THREE.MeshStandardMaterial({color:'#303438',metalness:.5,roughness:.7});
+ const obstacles=[];
+ function box(w,h,d,mat,x,y,z,solid=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m);if(solid)obstacles.push({x,z,hw:w/2,hd:d/2});return m;}
+ box(12,.3,10,floorMat,0,-.15,0);
+ box(12,.2,10,wallMat,0,3.3,0);
+ box(.2,3.3,10,wallMat,-6,1.65,0);box(.2,3.3,10,wallMat,6,1.65,0);
+ box(12,3.3,.2,wallMat,0,1.65,5);
+ // Door opening in the far wall, with a closed wooden door.
+ box(5.3,3.3,.2,wallMat,-3.35,1.65,-5);box(5.3,3.3,.2,wallMat,3.35,1.65,-5);box(1.4,1.05,.2,wallMat,0,2.775,-5);
+ box(1.28,2.2,.12,wood,0,1.1,-4.98);
+ for(const x of [-.73,.73])box(.12,2.36,.23,wood,x,1.18,-4.93);box(1.58,.12,.23,wood,0,2.34,-4.93);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),new THREE.MeshStandardMaterial({color:'#a99a71',metalness:.75,roughness:.35}));knob.position.set(.45,1.05,-4.86);scene.add(knob);
+ // One plain wooden table.
+ box(2.1,.13,1.1,wood,2.8,.85,-1.5,true);
+ for(const x of [1.92,3.68])for(const z of [-1.92,-1.08])box(.12,.8,.12,wood,x,.4,z);
+ // One compact cast-iron stove and its flue.
+ box(.95,1.05,.78,iron,-3.9,.67,-3.5,true);
+ for(const x of [-4.23,-3.57])for(const z of [-3.75,-3.25])box(.10,.18,.1,iron,x,.09,z);
+ box(1.04,.08,.87,iron,-3.9,1.235,-3.5);
+ const stoveFace=new THREE.MeshStandardMaterial({color:'#15191c',roughness:.8,metalness:.4});box(.68,.61,.045,stoveFace,-3.9,.73,-3.085);
+ box(.045,.25,.06,iron,-3.63,.74,-3.04);
+ const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,2,18),iron);pipe.position.set(-4.1,2.25,-3.65);scene.add(pipe);
+ const roomLight=new THREE.PointLight(0xffe6c6,32,18,2);roomLight.position.set(0,2.8,0);scene.add(roomLight);
+ function blocked(x,z){return obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);}
  const keys=new Set(),prompt=document.getElementById('prompt');let yaw=0,pitch=-.12,vx=0,vz=0,last=0,raf=0;
  function begin(){const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
  function lock(){keys.clear();prompt.hidden=document.pointerLockElement===renderer.domElement;}
@@ -25,9 +48,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  let r=active?(Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))):0;
  if(f&&r){f*=Math.SQRT1_2;r*=Math.SQRT1_2;}const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3.4,blend=1-Math.exp(-12*dt);
  vx+=((r*Math.cos(yaw)-f*Math.sin(yaw))*speed-vx)*blend;vz+=((-f*Math.cos(yaw)-r*Math.sin(yaw))*speed-vz)*blend;
- camera.position.x=THREE.MathUtils.clamp(camera.position.x+vx*dt,-99,99);camera.position.z=THREE.MathUtils.clamp(camera.position.z+vz*dt,-99,99);camera.rotation.set(pitch,yaw,0);renderer.render(scene,camera);raf=requestAnimationFrame(frame);}
+ const nx=THREE.MathUtils.clamp(camera.position.x+vx*dt,-5.63,5.63),nz=THREE.MathUtils.clamp(camera.position.z+vz*dt,-4.63,4.63);
+ if(!blocked(nx,camera.position.z))camera.position.x=nx;
+ if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);renderer.render(scene,camera);raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);ground.geometry.dispose();ground.material.dispose();renderer.dispose();};
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
 })();
 </script><script>
 (()=>{
