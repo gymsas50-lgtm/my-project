@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.7.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.7.2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -49,8 +49,20 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  function branch(from,to,r){const delta=new THREE.Vector3().subVectors(to,from);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.65,r,delta.length(),7),stemMat);mesh.position.copy(from).add(to).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());scene.add(mesh);}
  // Tall branched bush with individual pointed leaves, no spherical clusters.
  const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.bezierCurveTo(-.10,.10,-.10,.24,0,.37);leafShape.bezierCurveTo(.10,.24,.10,.10,0,0);
- const leafGeometry=new THREE.ShapeGeometry(leafShape,7);
+ // Closed, thin leaf volume, bent lengthwise with a raised midrib.
+ const leafGeometry=new THREE.ExtrudeGeometry(leafShape,{depth:.0035,steps:1,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelSegments:1,curveSegments:12});
+ const leafPositions=leafGeometry.attributes.position;
+ for(let i=0;i<leafPositions.count;i++){
+  const x=leafPositions.getX(i),y=leafPositions.getY(i),t=Math.max(0,Math.min(1,y/.37));
+  const curve=Math.sin(t*Math.PI)*.032;
+  const fold=Math.max(0,1-Math.abs(x)/.075)*Math.sin(t*Math.PI)*.022;
+  leafPositions.setZ(i,leafPositions.getZ(i)+curve+fold);
+ }
+ leafGeometry.computeVertexNormals();
  leafMat.side=leafLight.side=THREE.DoubleSide;
+ leafMat.roughness=leafLight.roughness=.72;
+ const translucentLeaf=leafLight.clone();translucentLeaf.transparent=true;translucentLeaf.opacity=.66;translucentLeaf.depthWrite=false;
+ const translucentDarkLeaf=leafMat.clone();translucentDarkLeaf.transparent=true;translucentDarkLeaf.opacity=.78;translucentDarkLeaf.depthWrite=false;
  let plantSeed=781;function plantRandom(){plantSeed=(Math.imul(plantSeed,1664525)+1013904223)>>>0;return plantSeed/4294967296;}
  const base=new THREE.Vector3(bedX,.41,bedZ);
  branch(base,new THREE.Vector3(bedX,2.24,bedZ),.035);
@@ -63,7 +75,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   for(let j=0;j<12;j++){
    const t=.15+plantRandom()*.85;
    const pos=start.clone().lerp(tip,t);pos.x+=(plantRandom()-.5)*.15;pos.z+=(plantRandom()-.5)*.15;
-   const leaf=new THREE.Mesh(leafGeometry,(i+j)%4?leafMat:leafLight);
+   const material=(i*12+j)%5===0?translucentLeaf:((i*12+j)%9===0?translucentDarkLeaf:((i+j)%4?leafMat:leafLight));
+   const leaf=new THREE.Mesh(leafGeometry,material);
    leaf.position.copy(pos);const a=angle+(j%2?1:-1)*(.5+plantRandom());
    const direction=new THREE.Vector3(Math.cos(a)*.8,.1+plantRandom()*.6,Math.sin(a)*.8).normalize();
    leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);leaf.rotateY(plantRandom()*Math.PI);
