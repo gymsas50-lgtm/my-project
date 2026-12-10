@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.14.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.14.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -13276,7 +13276,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   if(length>.001){const end=pos.clone().addScaledVector(delta.clone().normalize(),.24),hit=new CANNON.RaycastResult();
    if(physics.raycastClosest(new CANNON.Vec3(start.x,start.y,start.z),new CANNON.Vec3(end.x,end.y,end.z),{skipBackfaces:true},hit))pos.copy(start).addScaledVector(delta.normalize(),Math.max(0,Math.min(length,hit.distance-.25)));
   }
-  const body=new CANNON.Body({mass:.08,material:objectMaterial,linearDamping:.4,angularDamping:.6,allowSleep:true,sleepSpeedLimit:.1,sleepTimeLimit:.7});if(pile.kind==='packedPowder')body.addShape(new CANNON.Box(new CANNON.Vec3(.12,.15,.025)));else if(pile.kind==='powder')body.addShape(new CANNON.Box(new CANNON.Vec3(.12,.045,.12)),new CANNON.Vec3(0,.035,0));else body.addShape(new CANNON.Sphere(.18),new CANNON.Vec3(0,.19,0));body.position.copy(pos);body.quaternion.copy(pile.group.quaternion);body.velocity.set(vx*.3,.2,vz*.3);physics.addBody(body);pile.body=body;heldPile=null;
+  const body=new CANNON.Body({mass:.08,material:objectMaterial,linearDamping:.4,angularDamping:.6,allowSleep:true,sleepSpeedLimit:.1,sleepTimeLimit:.7});if(pile.kind==='packedPowder')body.addShape(new CANNON.Box(new CANNON.Vec3(.082,.103,.019)));else if(pile.kind==='powder')body.addShape(new CANNON.Box(new CANNON.Vec3(.12,.045,.12)),new CANNON.Vec3(0,.035,0));else body.addShape(new CANNON.Sphere(.18),new CANNON.Vec3(0,.19,0));body.position.copy(pos);body.quaternion.copy(pile.group.quaternion);body.velocity.set(vx*.3,.2,vz*.3);physics.addBody(body);pile.body=body;heldPile=null;
  }
  function syncLeafPiles(){for(const pile of leafPiles){if(!pile.body)continue;const b=pile.body;for(const axis of ['x','z']){const limit=axis==='x'?5.62:4.62;if(Math.abs(b.position[axis])>limit){b.position[axis]=Math.sign(b.position[axis])*limit;b.velocity[axis]*=-.1;b.aabbNeedsUpdate=true;}}pile.group.position.copy(b.position);pile.group.quaternion.copy(b.quaternion);}}
  const powderMaterial=new THREE.MeshStandardMaterial({color:'#607d36',roughness:1});
@@ -13293,20 +13293,24 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  const zipMaterial=new THREE.MeshStandardMaterial({color:'#a2bdb9',roughness:.5,transparent:true,opacity:.8});
  function makeBag(filled){
   const group=new THREE.Group();
-  const film=new THREE.Mesh(new THREE.BoxGeometry(.235,.30,.012),plastic);group.add(film);
+  const film=new THREE.Mesh(new THREE.BoxGeometry(.235,.30,filled?.045:.012),plastic);group.add(film);
   for(const x of [-.114,.114]){const seam=new THREE.Mesh(new THREE.BoxGeometry(.004,.29,.014),seamMaterial);seam.position.set(x,0,0);group.add(seam);}
   for(const y of [-.146,.107,.118]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.225,.004,.016),y>0?zipMaterial:seamMaterial);strip.position.set(0,y,0);group.add(strip);}
   const zip=new THREE.Mesh(new THREE.BoxGeometry(.028,.012,.020),zipMaterial);zip.position.set(.072,.118,.005);group.add(zip);
   const creaseMat=new THREE.LineBasicMaterial({color:'#dbeceb',transparent:true,opacity:.25,depthWrite:false});
   for(const points of [[[-.10,-.13,.008],[-.085,-.07,.009],[-.105,-.02,.008]],[[.103,-.13,.008],[.085,-.08,.009],[.101,-.04,.008]]]){group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(...p))),creaseMat));}
-  if(filled){const content=new THREE.Mesh(new THREE.SphereGeometry(.10,24,16),powderMaterial);content.scale.set(1,.85,.20);content.position.set(0,-.045,.001);group.add(content);
-   for(let i=0;i<55;i++){const grain=new THREE.Mesh(grainGeometry,powderMaterial);grain.position.set((Math.random()-.5)*.16,-.10+Math.random()*.12,.019+Math.random()*.005);grain.scale.setScalar(.25+Math.random()*.25);group.add(grain);}
+  if(filled){
+   // Powder fills the bottom seam as a small three-dimensional loose mound.
+   const profile=new THREE.Shape();profile.moveTo(-.103,-.137);profile.lineTo(.103,-.137);profile.lineTo(.098,-.091);profile.quadraticCurveTo(.055,-.077,.012,-.083);profile.quadraticCurveTo(-.05,-.069,-.098,-.096);profile.closePath();
+   const content=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:.032,bevelEnabled:true,bevelSize:.003,bevelThickness:.002,bevelSegments:2,steps:1}),powderMaterial);content.position.z=-.016;group.add(content);
+   for(let i=0;i<70;i++){const grain=new THREE.Mesh(grainGeometry,powderMaterial);grain.position.set((Math.random()-.5)*.184,-.134+Math.random()*.038,(Math.random()-.5)*.03);grain.scale.setScalar(.18+Math.random()*.17);group.add(grain);}
   }
+  group.scale.setScalar(.68);
   return group;
  }
- let bagCount=10;const bagStock=new THREE.Group();bagStock.position.set(5.19,.94,.20);scene.add(bagStock);
+ let bagCount=1;const bagStock=new THREE.Group();bagStock.position.set(5.19,.94,.20);scene.add(bagStock);
  const bagMeshes=[];
- for(let i=0;i<10;i++){const bag=makeBag(false);bag.rotation.set(-Math.PI/2,0,(i%3-1)*.08);bag.position.set((i%2)*.008,i*.006,(i%3)*.006);bagStock.add(bag);bag.traverse(o=>{if(o.isMesh)bagMeshes.push(o);});}
+ for(let i=0;i<1;i++){const bag=makeBag(false);bag.rotation.set(-Math.PI/2,0,(i%3-1)*.08);bag.position.set((i%2)*.008,i*.006,(i%3)*.006);bagStock.add(bag);bag.traverse(o=>{if(o.isMesh)bagMeshes.push(o);});}
  const bagLabelCanvas=document.createElement('canvas');bagLabelCanvas.width=512;bagLabelCanvas.height=96;const bagCtx=bagLabelCanvas.getContext('2d');
  const bagLabelTexture=new THREE.CanvasTexture(bagLabelCanvas);bagLabelTexture.colorSpace=THREE.SRGBColorSpace;
  const bagLabelMaterial=new THREE.SpriteMaterial({map:bagLabelTexture,transparent:true,depthWrite:false,depthTest:true,toneMapped:false});
