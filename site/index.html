@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="4.1.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="4.2.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -13065,25 +13065,48 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  const windowMat=new THREE.MeshStandardMaterial({color:'#637a8b',metalness:.3,roughness:.25});
  const windowFrame=new THREE.MeshStandardMaterial({color:'#d7dcdf',roughness:.8});
  box(180,.4,180,snowMat,0,-.22,0);
- const pathMat=new THREE.MeshStandardMaterial({color:'#8d969e',roughness:1});box(2.1,.025,35,pathMat,0,-.002,-22.3);
+ const pathMat=new THREE.MeshStandardMaterial({color:'#8d969e',roughness:1});box(2.4,.025,32,pathMat,0,-.002,-25);
  // Standalone exterior building: the interior room does not exist in this scene.
- box(12,3.3,10,facade,0,1.65,0);
+ box(28,3.3,10,facade,0,1.65,0);
  const entranceMat=new THREE.MeshStandardMaterial({color:'#34434b',metalness:.45,roughness:.65});
  const entranceDoor=box(1.4,2.4,.08,entranceMat,0,1.2,-5.18);doorParts.push(entranceDoor);
  box(.08,.65,.09,hardware,.48,1.15,-5.25);
 
- box(12,16.5,10,facade,0,11.65,0);
- box(12.45,.22,10.45,snowMat,0,20.01,0);
+ box(28,16.5,10,facade,0,11.65,0);
+ box(28.45,.22,10.45,snowMat,0,20.01,0);
  for(let floor=0;floor<6;floor++){
   const cy=1.65+floor*3.3;
-  for(const z of [-5.115,5.115])for(const x of [-4.4,-1.5,1.5,4.4]){
+  for(const z of [-5.115,5.115])for(const x of [-12,-9,-6,-3,3,6,9,12]){
    if(floor===0&&z<0&&Math.abs(x)<2)continue;
    box(1.7,1.65,.055,windowFrame,x,cy,z);box(1.48,1.43,.06,windowMat,x,cy,z+(z<0?-.035:.035));
    box(.045,1.45,.075,windowFrame,x,cy,z+(z<0?-.075:.075));box(1.8,.075,.25,snowMat,x,cy-.86,z+(z<0?-.06:.06));
   }
-  for(const x of [-6.115,6.115])for(const z of [-3,0,3]){box(.055,1.65,1.7,windowFrame,x,cy,z);box(.06,1.43,1.48,windowMat,x+(x<0?-.035:.035),cy,z);box(.075,1.45,.045,windowFrame,x+(x<0?-.075:.075),cy,z);box(.25,.075,1.8,snowMat,x,cy-.86,z);}
+  for(const x of [-14.115,14.115])for(const z of [-3,0,3]){box(.055,1.65,1.7,windowFrame,x,cy,z);box(.06,1.43,1.48,windowMat,x+(x<0?-.035:.035),cy,z);box(.075,1.45,.045,windowFrame,x+(x<0?-.075:.075),cy,z);box(.25,.075,1.8,snowMat,x,cy-.86,z);}
  }
- box(2.15,.12,1.1,facade,0,2.65,-5.5);box(2.2,.08,1.15,snowMat,0,2.75,-5.5);
+ // Wide entrance forecourt, sheltered by a deep contemporary canopy.
+ const porchMat=new THREE.MeshStandardMaterial({color:'#64717b',roughness:.9});
+ const entranceTrim=new THREE.MeshStandardMaterial({color:'#303f4b',metalness:.5,roughness:.4});
+ const warmGlass=new THREE.MeshStandardMaterial({color:'#253f4e',metalness:.35,roughness:.18});
+ box(5.4,.10,4,porchMat,0,-.025,-7);
+ // Paving joints on the level landing, without blocking walking.
+ for(let i=-2;i<=2;i++)box(.015,.004,3.9,entranceTrim,i,.028,-7);
+ for(const z of [-6,-7,-8])box(5.3,.004,.015,entranceTrim,0,.028,z);
+ box(3.35,3.05,.16,entranceTrim,0,1.525,-5.12);
+ entranceDoor.position.z=-5.28;
+ box(.025,1.45,.018,hardware,0,1.4,-5.335);
+ for(const x of [-1.05,1.05]){box(.55,2.30,.05,warmGlass,x,1.32,-5.24);box(.04,2.5,.08,hardware,x+(x<0?-.30:.30),1.32,-5.28);}
+ box(5.2,.18,3.35,entranceTrim,0,3.08,-6.55);box(5.25,.12,3.4,snowMat,0,3.22,-6.55);
+ const streetObstacles=[];
+ for(const x of [-2.25,2.25]){
+  box(.12,3.05,.12,entranceTrim,x,1.525,-7.8);streetObstacles.push({x,z:-7.8,hw:.06,hd:.06});
+  for(const z of [-5.7,-6.7,-7.7])box(.045,.9,.045,entranceTrim,x,.45,z);
+  box(.065,.055,2.1,hardware,x,.93,-6.7);streetObstacles.push({x,z:-6.7,hw:.04,hd:1.08});
+ }
+ const entranceLamp=new THREE.MeshStandardMaterial({color:'#fff1ce',emissive:'#ffdd9a',emissiveIntensity:.8});
+ for(const x of [-1.8,1.8]){box(.14,.38,.12,entranceTrim,x,2.15,-5.21);box(.09,.28,.025,entranceLamp,x,2.15,-5.29);const lamp=new THREE.PointLight(0xffdfa3,1.7,4);lamp.position.set(x,2.15,-5.6);streetScene.add(lamp);}
+ const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#303f4b';signCtx.fillRect(0,0,512,128);signCtx.fillStyle='#e8edf1';signCtx.textAlign='center';signCtx.font='48px Arial';signCtx.fillText('ПОДЪЕЗД 1',256,83);const entranceSignTexture=new THREE.CanvasTexture(signCanvas);entranceSignTexture.colorSpace=THREE.SRGBColorSpace;
+ box(1.5,.37,.035,new THREE.MeshStandardMaterial({map:entranceSignTexture,roughness:.7}),0,2.69,-5.24);
+
  const daylight=new THREE.DirectionalLight(0xe3edff,1.5);daylight.position.set(-20,35,-25);streetScene.add(daylight);
  const snowCount=1700,snowPositions=new Float32Array(snowCount*3),snowSpeeds=new Float32Array(snowCount);
  for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*90;snowPositions[i*3+1]=Math.random()*30;snowPositions[i*3+2]=(Math.random()-.5)*90;snowSpeeds[i]=.6+Math.random()*1.2;}
@@ -13096,7 +13119,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   doorPivot.rotation.y=0;
   for(let i=0;i<snowCount;i++){const j=i*3;snowPositions[j]+=.25*dt;snowPositions[j+1]-=snowSpeeds[i]*dt;
    if(snowPositions[j+1]<0){snowPositions[j]=camera.position.x+(Math.random()-.5)*90;snowPositions[j+1]=24+Math.random()*6;snowPositions[j+2]=camera.position.z+(Math.random()-.5)*90;}
-   if(Math.abs(snowPositions[j])<6.4&&Math.abs(snowPositions[j+2])<5.4&&snowPositions[j+1]<20.2)snowPositions[j+1]=26+Math.random()*4;
+   if(Math.abs(snowPositions[j])<14.4&&Math.abs(snowPositions[j+2])<5.4&&snowPositions[j+1]<20.2)snowPositions[j+1]=26+Math.random()*4;
   }snowGeometry.attributes.position.needsUpdate=true;
   if(typeof doorBody!=='undefined'){doorPivot.updateWorldMatrix(true,false);const pos=new THREE.Vector3(.5925,1.075,0).applyMatrix4(doorPivot.matrixWorld);doorBody.position.copy(pos);doorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),doorPivot.rotation.y);doorBody.aabbNeedsUpdate=true;}
  }
@@ -13237,7 +13260,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  physics.solver.iterations=14;streetPhysics.solver.iterations=14;
  const objectMaterial=new CANNON.Material('scissors'),surfaceMaterial=new CANNON.Material('room');
  physics.addContactMaterial(new CANNON.ContactMaterial(objectMaterial,surfaceMaterial,{friction:.65,restitution:.13}));streetPhysics.addContactMaterial(new CANNON.ContactMaterial(objectMaterial,surfaceMaterial,{friction:.65,restitution:.13}));
- for(const [w,h,d,x,y,z] of [[180,.4,180,0,-.22,0],[12,19.9,10,0,9.95,0]]){const body=new CANNON.Body({mass:0,material:surfaceMaterial});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,y,z);streetPhysics.addBody(body);}
+ for(const [w,h,d,x,y,z] of [[180,.4,180,0,-.22,0],[28,19.9,10,0,9.95,0]]){const body=new CANNON.Body({mass:0,material:surfaceMaterial});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,y,z);streetPhysics.addBody(body);}
  scene.updateMatrixWorld(true);
  scene.traverse(mesh=>{if(mesh.userData.door||!mesh.isMesh||mesh.geometry.type!=='BoxGeometry'||mesh.material.transparent||mesh.material.visible===false)return;
   const params=mesh.geometry.parameters,pos=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();mesh.matrixWorld.decompose(pos,q,scale);
@@ -13438,12 +13461,12 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  function getHovered(){hoverPile=null;camera.updateMatrixWorld();currentScene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=[];currentScene.traverse(o=>{if(o.isMesh&&(!bagMeshes.includes(o)||o.parent.visible)&&!(heldPile&&heldPile.meshes.includes(o))&&!looseLeaves.some(l=>l.mesh===o)&&(!bushMeshes.includes(o)||plant.visible)&&(o===switchTarget||o.material.visible!==false)&&!(scissorsHeld&&scissorsMeshes.includes(o)))meshes.push(o);});const hits=ray.intersectObjects(meshes,false);if(!hits.length)return null;const object=hits[0].object;if(doorParts.includes(object))return 'door';if(heldPile&&heldPile.kind==='powder'&&bagCount>0&&bagMeshes.includes(object))return 'bags';if(heldPile&&heldPile.kind==='leaves'&&!cooking&&potParts.includes(object))return 'pot';if([switchTarget,switchPlate,rocker].includes(object))return 'switch';if(!scissorsHeld&&!heldPile&&scissorsMeshes.includes(object))return 'scissors';if(!scissorsHeld&&!heldPile&&object.userData.leafPile){hoverPile=object.userData.leafPile;return 'leaves';}if(scissorsHeld&&plant.visible&&bushMeshes.includes(object))return 'bush';return null;}
  function canSwitch(){return getHovered()==='switch';}
  function toggleLight(){if(document.pointerLockElement!==renderer.domElement||!canSwitch())return;lightOn=!lightOn;roomLight.visible=lightOn;lampMaterial.emissiveIntensity=lightOn?.9:0;lampMaterial.color.set(lightOn?'#fff0cf':'#999a98');rocker.rotation.x=lightOn?-.14:.14;}
- function blocked(x,z){if(outdoors)return Math.abs(x)<6.35&&Math.abs(z)<5.35;if(obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25))return true;
+ function blocked(x,z){if(outdoors)return (Math.abs(x)<14.35&&Math.abs(z)<5.45)||streetObstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);if(obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25))return true;
  const dx=x-doorPivot.position.x,dz=z-doorPivot.position.z,c=Math.cos(doorPivot.rotation.y),sn=Math.sin(doorPivot.rotation.y);return Math.abs(c*dx-sn*dz-.5925)<.82&&Math.abs(sn*dx+c*dz)<.30;}
  const keys=new Set(),prompt=document.getElementById('prompt');let yaw=0,pitch=-.12,vx=0,vz=0,last=0,raf=0;
  function teleportEntrance(){
   outdoors=!outdoors;currentScene=outdoors?streetScene:scene;physics=outdoors?streetPhysics:roomPhysics;currentScene.add(camera);
-  if(outdoors){camera.position.set(0,1.72,-6.85);yaw=0;}else{camera.position.set(0,1.72,-3.5);yaw=Math.PI;}
+  if(outdoors){camera.position.set(0,1.72,-7.6);yaw=0;}else{camera.position.set(0,1.72,-3.5);yaw=Math.PI;}
   pitch=0;vx=vz=0;keys.clear();hovered=null;camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();currentScene.updateMatrixWorld(true);
  }
  function begin(){if(document.pointerLockElement===renderer.domElement){const target=getHovered();if(target==='scissors')takeScissors();else if(target==='switch')toggleLight();else if(target==='bush')cutBush();else if(target==='leaves')takeLeafPile();else if(target==='pot')startCooking();else if(target==='bags')packPowder();else if(target==='door')teleportEntrance();return;}const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
@@ -13462,7 +13485,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  if(!blocked(nx,camera.position.z))camera.position.x=nx;
  if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);updateStreet(dt);updateScissors(dt);hovered=active?getHovered():null;updateItemLabel(dt);updateBush(dt);updateCooking(dt);renderScene(hovered==='switch'||hovered==='scissors'||hovered==='leaves'||hovered==='pot'||hovered==='bags'||hovered==='door');raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();for(const worldScene of [scene,streetScene])worldScene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});powderTexture.dispose();flakeTexture.dispose();bagLabelTexture.dispose();bagLabelMaterial.dispose();cookLabelTexture.dispose();cookLabelMaterial.dispose();hpTexture.dispose();hpMaterial.dispose();itemLabelTexture.dispose();itemLabelMaterial.dispose();maskTarget.dispose();maskWhite.dispose();maskBlack.dispose();maskHidden.dispose();outlineMaterial.dispose();outlineQuad.geometry.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();for(const worldScene of [scene,streetScene])worldScene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});powderTexture.dispose();entranceSignTexture.dispose();flakeTexture.dispose();bagLabelTexture.dispose();bagLabelMaterial.dispose();cookLabelTexture.dispose();cookLabelMaterial.dispose();hpTexture.dispose();hpMaterial.dispose();itemLabelTexture.dispose();itemLabelMaterial.dispose();maskTarget.dispose();maskWhite.dispose();maskBlack.dispose();maskHidden.dispose();outlineMaterial.dispose();outlineQuad.geometry.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
 })();
 </script><script>
 (()=>{
