@@ -1,12 +1,36 @@
 <!doctype html>
-<html lang="ru" data-version="2.0.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>NPC — вид сверху</title><style>:root{color-scheme:only light}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#173c2c}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#8da997;font:12px Arial;pointer-events:none}</style></head><body><canvas id="world" aria-label="Вид сверху: один треугольник, два круга и три квадрата гуляют по полю"></canvas><div class="version">v2.0.0</div><script>
+<html lang="ru" data-version="2.1.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>NPC — вид сверху</title><style>:root{color-scheme:only light}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#173c2c}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#8da997;font:12px Arial;pointer-events:none}</style></head><body><canvas id="world" aria-label="Шесть тёмно-синих квадратов на траве. Камера: WASD, стрелки или перетаскивание мышью."></canvas><div class="version">v2.1.0</div><script>
 (()=>{
  const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
  const W=1280,H=720,margin=32;
- const specs=[['triangle',640,210,'#edc66c'],['circle',310,310,'#83c9d0'],['circle',900,240,'#83c9d0'],['square',420,510,'#b0b7e5'],['square',740,460,'#b0b7e5'],['square',1020,530,'#b0b7e5']];
+ const specs=[[640,210],[310,310],[900,240],[420,510],[740,460],[1020,530]].map(([x,y])=>['square',x,y,'#142d59']);
  const npcs=specs.map(([type,x,y,color])=>({type,x,y,color,vx:0,vy:0,angle:Math.random()*Math.PI*2,target:Math.random()*Math.PI*2,timer:Math.random()*2,speed:35+Math.random()*25}));
  let raf=0,last=0;
+ const camera={x:W/2,y:H/2},keys=new Set();let drag=null;
+ function viewScale(){return Math.min(innerWidth/W,innerHeight/H);}
+ function keyDown(e){if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
+ function keyUp(e){keys.delete(e.code);}
+ function blur(){keys.clear();drag=null;canvas.style.cursor='grab';}
+ function pointerDown(e){if(e.button!==0&&e.button!==2)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';}
+ function pointerMove(e){if(!drag)return;const scale=viewScale();camera.x-=(e.clientX-drag.x)/scale;camera.y-=(e.clientY-drag.y)/scale;drag.x=e.clientX;drag.y=e.clientY;}
+ function pointerUp(){drag=null;canvas.style.cursor='grab';}
+ function context(e){e.preventDefault();}
+ canvas.style.cursor='grab';canvas.style.touchAction='none';
+ addEventListener('keydown',keyDown);addEventListener('keyup',keyUp);addEventListener('blur',blur);
+ canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);canvas.addEventListener('contextmenu',context);
+ // Cached procedural grass: fine blades and low-contrast ground variation.
+ const tile=document.createElement('canvas');tile.width=tile.height=512;const g=tile.getContext('2d');
+ let seed=18742;function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+ g.fillStyle='#234a30';g.fillRect(0,0,512,512);
+ for(let i=0;i<120;i++){const x=random()*512,y=random()*512,r=20+random()*65;const glow=g.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,i%2?'#345a342a':'#102e2638');glow.addColorStop(1,'#234a3000');g.fillStyle=glow;g.fillRect(x-r,y-r,r*2,r*2);}
+ for(let i=0;i<13000;i++){const x=random()*512,y=random()*512;g.strokeStyle=['#39603a','#2c5532','#193d29','#45683c','#22492e'][Math.floor(random()*5)];g.globalAlpha=.35+random()*.4;g.lineWidth=.5+random()*.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+(random()-.5)*4,y-1-random()*5);g.stroke();}
+ g.globalAlpha=1;const grass=ctx.createPattern(tile,'repeat');
+
  function step(dt){
+  let dx=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  let dy=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
+  if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2;}camera.x+=dx*430*dt;camera.y+=dy*430*dt;
+
   for(const n of npcs){
    n.timer-=dt;
    if(n.timer<=0){n.target+=(Math.random()-.5)*2.4;n.timer=1+Math.random()*2.5;n.speed=Math.random()<.18?0:35+Math.random()*25;}
@@ -26,7 +50,8 @@
   const ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(innerWidth*ratio)),h=Math.max(1,Math.round(innerHeight*ratio));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#173c2c';ctx.fillRect(0,0,w,h);
-  const s=Math.min(w/W,h/H);ctx.setTransform(s,0,0,s,(w-W*s)/2,(h-H*s)/2);
+  const s=Math.min(w/W,h/H);ctx.setTransform(s,0,0,s,w/2-camera.x*s,h/2-camera.y*s);
+  ctx.fillStyle=grass;ctx.fillRect(camera.x-w/(2*s),camera.y-h/(2*s),w/s,h/s);
   for(const n of npcs){ctx.save();ctx.translate(n.x,n.y);ctx.rotate(n.angle);ctx.fillStyle=n.color;ctx.beginPath();
    if(n.type==='triangle'){ctx.moveTo(25,0);ctx.lineTo(-18,21);ctx.lineTo(-18,-21);ctx.closePath();}
    else if(n.type==='circle')ctx.arc(0,0,21,0,Math.PI*2);
@@ -36,7 +61,7 @@
  }
  function frame(now){if(!last)last=now;const dt=Math.min((now-last)/1000,.04);last=now;step(dt);draw();raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>cancelAnimationFrame(raf);
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);removeEventListener('keydown',keyDown);removeEventListener('keyup',keyUp);removeEventListener('blur',blur);canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointermove',pointerMove);canvas.removeEventListener('pointerup',pointerUp);canvas.removeEventListener('pointercancel',pointerUp);canvas.removeEventListener('contextmenu',context);};
 })();
 </script>
 <script>
