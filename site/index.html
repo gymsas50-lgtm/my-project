@@ -1,21 +1,35 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>html,body{margin:0;min-height:100%;background:white}</style></head><body><script>
-let checking=false,observedVersion=null;
-async function check(){
- if(checking)return;
- checking=true;
- try{
-  const r=await fetch('/__version',{cache:'no-store'});
-  if(!r.ok)return;
-  const v=(await r.text()).replace(/^\uFEFF/,'').trim();
-  if(!v||v==='unknown')return;
-  if(observedVersion===null){observedVersion=v;return;}
-  if(v!==observedVersion){
-   observedVersion=v;
-   const key='my-project-last-reload';
-   if(sessionStorage.getItem(key)!==v){sessionStorage.setItem(key,v);location.reload();}
-  }
- }catch(e){}finally{checking=false;}
-}
-check();setInterval(check,2000);
+<html lang="ru" data-version="1.0.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>html,body{margin:0;min-height:100%;background:white}</style></head><body><script>
+(()=>{
+ if(window.__updateTimer)clearInterval(window.__updateTimer);
+ let busy=false;
+ let current=document.documentElement.dataset.version;
+ async function check(){
+  if(busy)return;busy=true;
+  try{
+   const r=await fetch('/__version',{cache:'no-store'});
+   if(!r.ok)return;
+   const version=(await r.text()).replace(/^\uFEFF/,'').trim();
+   if(!version||version==='unknown'||version===current)return;
+   const response=await fetch('/index.html?update='+encodeURIComponent(version),{cache:'no-store'});
+   if(!response.ok)return;
+   const html=await response.text();
+   const doc=new DOMParser().parseFromString(html,'text/html');
+   if(doc.documentElement.dataset.version!==version)return;
+   current=version;
+   clearInterval(window.__updateTimer);
+   // Replace content without navigating or reloading the browser tab.
+   document.title=doc.title;
+   document.documentElement.dataset.version=version;
+   document.head.innerHTML=doc.head.innerHTML;
+   document.body.innerHTML=doc.body.innerHTML;
+   document.querySelectorAll('script').forEach(old=>{
+    const next=document.createElement('script');
+    for(const attr of old.attributes)next.setAttribute(attr.name,attr.value);
+    next.textContent=old.textContent;old.replaceWith(next);
+   });
+  }catch(e){}finally{busy=false;}
+ }
+ window.__updateTimer=setInterval(check,2000);
+})();
 </script></body></html>
