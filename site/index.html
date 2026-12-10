@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.14.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.14.4"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -13307,8 +13307,14 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   if(filled){
    // Powder fills the bottom seam as a small three-dimensional loose mound.
    const profile=new THREE.Shape();profile.moveTo(-.103,-.137);profile.lineTo(.103,-.137);profile.lineTo(.098,-.091);profile.quadraticCurveTo(.055,-.077,.012,-.083);profile.quadraticCurveTo(-.05,-.069,-.098,-.096);profile.closePath();
-   const content=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:.032,bevelEnabled:true,bevelSize:.003,bevelThickness:.002,bevelSegments:2,steps:1}),powderMaterial);content.position.z=-.016;group.add(content);
-   for(let i=0;i<70;i++){const grain=new THREE.Mesh(grainGeometry,powderGrainMaterials[i%3]);grain.position.set((Math.random()-.5)*.184,-.134+Math.random()*.038,(Math.random()-.5)*.03);grain.scale.setScalar(.18+Math.random()*.17);group.add(grain);}
+   const content=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:.032,bevelEnabled:true,bevelSize:.003,bevelThickness:.002,bevelSegments:2,steps:1}),powderMaterial);const uv=content.geometry.attributes.uv,pos=content.geometry.attributes.position;
+   for(let k=0;k<uv.count;k++)uv.setXY(k,(pos.getX(k)+.108)/.216,(pos.getY(k)+.14)/.072);uv.needsUpdate=true;
+   content.position.z=-.016;group.add(content);
+   // Visible flecks on both outer faces, instead of hidden inside the mound.
+   for(let i=0;i<210;i++){const grain=new THREE.Mesh(grainGeometry,powderGrainMaterials[i%3]);
+    grain.position.set((Math.random()-.5)*.18,-.132+Math.random()*.033,(i%2?1:-1)*.0185);
+    grain.scale.set(.28+Math.random()*.23,.24+Math.random()*.19,.12);grain.rotation.z=Math.random()*Math.PI;group.add(grain);
+   }
   }
   group.scale.setScalar(.68);
   return group;
@@ -13342,7 +13348,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   if(cooking){cookRemaining=Math.max(0,cookRemaining-dt);lid.position.y=1.41+Math.sin(cookRemaining*30)*.0015;
    if(cookRemaining===0){cooking=false;cookFinished=3;hotRing.visible=false;lid.position.y=1.41;spawnPowder();}
   }else cookFinished=Math.max(0,cookFinished-dt);
-  hint.classList.remove('show');cookBillboard.visible=cooking||cookFinished>0;if(cooking)paintCookLabel('Варка · '+Math.ceil(cookRemaining)+' с');else if(cookFinished>0)paintCookLabel('Готово');
+  hint.classList.remove('show');cookBillboard.visible=cooking||cookFinished>0;if(cooking)paintCookLabel('Cooking · '+Math.ceil(cookRemaining)+' s');else if(cookFinished>0)paintCookLabel('Ready');
  }
  // World-space billboard above the item, always facing the camera.
  const itemLabelCanvas=document.createElement('canvas');itemLabelCanvas.width=768;itemLabelCanvas.height=96;
