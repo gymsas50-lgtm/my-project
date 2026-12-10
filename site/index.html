@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.10.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.11.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -13121,6 +13121,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  function cutBush(){if(!scissorsHeld||bushState!=='alive'||cutCooldown>0)return;
   cutCooldown=.28;cutAnimation=.22;bushHP=Math.max(0,bushHP-(1+Math.floor(Math.random()*2)));paintBushHP();
   if(bushHP===0){
+   spawnLeafPile();
    plant.updateWorldMatrix(true,true);
    for(const leaf of bushLeaves){const clone=new THREE.Mesh(leaf.geometry,leaf.material);leaf.matrixWorld.decompose(clone.position,clone.quaternion,clone.scale);scene.add(clone);looseLeaves.push({mesh:clone,velocity:new THREE.Vector3((Math.random()-.5)*1.7,.5+Math.random()*1.2,(Math.random()-.5)*1.7),spin:new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5),age:0});}
    plant.visible=false;bushState='waiting';bushTimer=0;
@@ -13223,7 +13224,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   for(let i=0;i<8;i++){const angle=i*Math.PI/4;scissorsBody.addShape(new CANNON.Sphere(.013),new CANNON.Vec3(side*.053+Math.cos(angle)*.041,-.115+Math.sin(angle)*.055,side*.004));}
  }
  let bodyInWorld=false;scene.add(camera);
- function takeScissors(){if(bodyInWorld){physics.removeBody(scissorsBody);bodyInWorld=false;}camera.attach(scissors);scissors.position.set(.30,-.29,-.62);scissors.rotation.set(-.58,-.22,-.28);scissorsHeld=true;scissorsFalling=false;hovered=null;}
+ function takeScissors(){if(heldPile)return;if(bodyInWorld){physics.removeBody(scissorsBody);bodyInWorld=false;}camera.attach(scissors);scissors.position.set(.30,-.29,-.62);scissors.rotation.set(-.58,-.22,-.28);scissorsHeld=true;scissorsFalling=false;hovered=null;}
  function dropScissors(){if(!scissorsHeld)return;
   camera.updateMatrixWorld();scene.attach(scissors);
   const direction=new THREE.Vector3();camera.getWorldDirection(direction);
@@ -13241,7 +13242,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   scissorsBody.velocity.set(direction.x*2.4+vx,Math.max(-1,direction.y*2.4)+.8,direction.z*2.4+vz);
   scissorsBody.angularVelocity.set(3.2,-1.4,2.1);scissorsBody.force.set(0,0,0);scissorsBody.torque.set(0,0,0);scissorsBody.wakeUp();physics.addBody(scissorsBody);bodyInWorld=true;scissorsHeld=false;scissorsFalling=true;
  }
- function updateScissors(dt){if(!bodyInWorld)return;physics.step(1/120,dt,8);
+ function updateScissors(dt){physics.step(1/120,dt,8);syncLeafPiles();if(!bodyInWorld)return;
   // Conservative room bounds also protect against rare high-speed tunnelling.
   for(const [axis,lo,hi] of [['x',-5.65,5.65],['z',-4.65,4.65],['y',.25,2.93]]){
    if(axis==='y'&&scissorsBody.position.y<lo)continue;
@@ -13249,6 +13250,31 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
    if(scissorsBody.position[axis]>hi){scissorsBody.position[axis]=hi;scissorsBody.velocity[axis]=-Math.abs(scissorsBody.velocity[axis])*.13;scissorsBody.aabbNeedsUpdate=true;}
   }
   scissors.position.copy(scissorsBody.position);scissors.quaternion.copy(scissorsBody.quaternion);scissorsFalling=scissorsBody.sleepState!==CANNON.Body.SLEEPING;}
+ // Persistent harvest piles: one physical pickup per harvested bush.
+ const leafPiles=[];let heldPile=null,hoverPile=null;
+ function spawnLeafPile(){
+  const group=new THREE.Group(),pile={group,meshes:[],body:null};
+  for(let i=0;i<55;i++){
+   const leaf=new THREE.Mesh(leafGeometry,i%4?leafMat:leafLight);
+   leaf.position.set((Math.random()-.5)*.34,.015+Math.random()*.10,(Math.random()-.5)*.34);
+   leaf.rotation.set(-Math.PI/2+(Math.random()-.5)*.7,0,Math.random()*Math.PI*2);leaf.scale.setScalar(.45+Math.random()*.25);leaf.userData.leafPile=pile;
+   group.add(leaf);pile.meshes.push(leaf);
+  }
+  group.position.set(bedX-.18,.45,bedZ+.15);scene.add(group);leafPiles.push(pile);
+ }
+ function takeLeafPile(){if(scissorsHeld||heldPile||!hoverPile)return;heldPile=hoverPile;
+  if(heldPile.body){physics.removeBody(heldPile.body);heldPile.body=null;}
+  camera.attach(heldPile.group);heldPile.group.position.set(.28,-.28,-.65);heldPile.group.rotation.set(.12,0,0);hoverPile=null;
+ }
+ function dropLeafPile(){if(!heldPile)return;const pile=heldPile;scene.attach(pile.group);
+  const pos=pile.group.position;pos.x=THREE.MathUtils.clamp(pos.x,-5.62,5.62);pos.z=THREE.MathUtils.clamp(pos.z,-4.62,4.62);
+  const start=camera.position,delta=pos.clone().sub(start),length=delta.length();
+  if(length>.001){const end=pos.clone().addScaledVector(delta.clone().normalize(),.24),hit=new CANNON.RaycastResult();
+   if(physics.raycastClosest(new CANNON.Vec3(start.x,start.y,start.z),new CANNON.Vec3(end.x,end.y,end.z),{skipBackfaces:true},hit))pos.copy(start).addScaledVector(delta.normalize(),Math.max(0,Math.min(length,hit.distance-.25)));
+  }
+  const body=new CANNON.Body({mass:.08,material:objectMaterial,linearDamping:.4,angularDamping:.6,allowSleep:true,sleepSpeedLimit:.1,sleepTimeLimit:.7});body.addShape(new CANNON.Box(new CANNON.Vec3(.23,.075,.23)),new CANNON.Vec3(0,.07,0));body.position.copy(pos);body.quaternion.copy(pile.group.quaternion);body.velocity.set(vx*.3,.2,vz*.3);physics.addBody(body);pile.body=body;heldPile=null;
+ }
+ function syncLeafPiles(){for(const pile of leafPiles){if(!pile.body)continue;const b=pile.body;for(const axis of ['x','z']){const limit=axis==='x'?5.62:4.62;if(Math.abs(b.position[axis])>limit){b.position[axis]=Math.sign(b.position[axis])*limit;b.velocity[axis]*=-.1;b.aabbNeedsUpdate=true;}}pile.group.position.copy(b.position);pile.group.quaternion.copy(b.quaternion);}}
  // World-space billboard above the item, always facing the camera.
  const itemLabelCanvas=document.createElement('canvas');itemLabelCanvas.width=768;itemLabelCanvas.height=96;
  const labelCtx=itemLabelCanvas.getContext('2d');labelCtx.font='500 44px Arial';labelCtx.textAlign='center';labelCtx.textBaseline='middle';labelCtx.shadowColor='rgba(0,0,0,.9)';labelCtx.shadowBlur=7;labelCtx.fillStyle='#ffffff';labelCtx.fillText('Scissors — Level 1',384,48);
@@ -13281,22 +13307,22 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   if(size.x!==targetWidth||size.y!==targetHeight){targetWidth=size.x;targetHeight=size.y;maskTarget.setSize(size.x,size.y);outlineMaterial.uniforms.pixel.value.set(1/size.x,1/size.y);}
   if(highlight){
   const previousBackground=scene.background;scene.background=new THREE.Color(0);const saved=[];
-  scene.traverse(o=>{if(!o.isMesh)return;saved.push([o,o.material]);o.material=o===switchTarget?maskHidden:((hovered==='switch'?[switchPlate,rocker].includes(o):scissorsMeshes.includes(o))?maskWhite:maskBlack);});
+  scene.traverse(o=>{if(!o.isMesh)return;saved.push([o,o.material]);o.material=o===switchTarget?maskHidden:((hovered==='switch'?[switchPlate,rocker].includes(o):(hovered==='leaves'?!!hoverPile&&hoverPile.meshes.includes(o):scissorsMeshes.includes(o)))?maskWhite:maskBlack);});
   const labelWasVisible=itemLabel.visible,hpWasVisible=hpBillboard.visible;itemLabel.visible=false;hpBillboard.visible=false;renderer.setRenderTarget(maskTarget);renderer.render(scene,camera);itemLabel.visible=labelWasVisible;hpBillboard.visible=hpWasVisible;
   saved.forEach(([mesh,material])=>mesh.material=material);scene.background=previousBackground;
   }
   renderer.setRenderTarget(null);const autoClear=renderer.autoClear;renderer.autoClear=false;renderer.render(outlineScene,outlineCamera);renderer.autoClear=autoClear;
  }
  const ray=new THREE.Raycaster();ray.far=2.3;const center=new THREE.Vector2(0,0),hint=document.getElementById('interact');
- function getHovered(){camera.updateMatrixWorld();scene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=[];scene.traverse(o=>{if(o.isMesh&&!looseLeaves.some(l=>l.mesh===o)&&(!bushMeshes.includes(o)||plant.visible)&&(o===switchTarget||o.material.visible!==false)&&!(scissorsHeld&&scissorsMeshes.includes(o)))meshes.push(o);});const hits=ray.intersectObjects(meshes,false);if(!hits.length)return null;const object=hits[0].object;if([switchTarget,switchPlate,rocker].includes(object))return 'switch';if(!scissorsHeld&&scissorsMeshes.includes(object))return 'scissors';if(scissorsHeld&&plant.visible&&bushMeshes.includes(object))return 'bush';return null;}
+ function getHovered(){hoverPile=null;camera.updateMatrixWorld();scene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=[];scene.traverse(o=>{if(o.isMesh&&!(heldPile&&heldPile.meshes.includes(o))&&!looseLeaves.some(l=>l.mesh===o)&&(!bushMeshes.includes(o)||plant.visible)&&(o===switchTarget||o.material.visible!==false)&&!(scissorsHeld&&scissorsMeshes.includes(o)))meshes.push(o);});const hits=ray.intersectObjects(meshes,false);if(!hits.length)return null;const object=hits[0].object;if([switchTarget,switchPlate,rocker].includes(object))return 'switch';if(!scissorsHeld&&!heldPile&&scissorsMeshes.includes(object))return 'scissors';if(!scissorsHeld&&!heldPile&&object.userData.leafPile){hoverPile=object.userData.leafPile;return 'leaves';}if(scissorsHeld&&plant.visible&&bushMeshes.includes(object))return 'bush';return null;}
  function canSwitch(){return getHovered()==='switch';}
  function toggleLight(){if(document.pointerLockElement!==renderer.domElement||!canSwitch())return;lightOn=!lightOn;roomLight.visible=lightOn;lampMaterial.emissiveIntensity=lightOn?.9:0;lampMaterial.color.set(lightOn?'#fff0cf':'#999a98');rocker.rotation.x=lightOn?-.14:.14;}
  function blocked(x,z){return obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);}
  const keys=new Set(),prompt=document.getElementById('prompt');let yaw=0,pitch=-.12,vx=0,vz=0,last=0,raf=0;
- function begin(){if(document.pointerLockElement===renderer.domElement){const target=getHovered();if(target==='scissors')takeScissors();else if(target==='switch')toggleLight();else if(target==='bush')cutBush();return;}const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
+ function begin(){if(document.pointerLockElement===renderer.domElement){const target=getHovered();if(target==='scissors')takeScissors();else if(target==='switch')toggleLight();else if(target==='bush')cutBush();else if(target==='leaves')takeLeafPile();return;}const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
  function lock(){keys.clear();prompt.hidden=document.pointerLockElement===renderer.domElement;}
  function move(e){if(document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.002;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002,-1.4,1.4);}
- function down(e){if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===renderer.domElement){e.preventDefault();dropScissors();}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
+ function down(e){if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===renderer.domElement){e.preventDefault();if(heldPile)dropLeafPile();else dropScissors();}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
  function up(e){keys.delete(e.code);}function blur(){keys.clear();vx=vz=0;}
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  renderer.domElement.addEventListener('click',begin);prompt.addEventListener('click',begin);document.addEventListener('pointerlockchange',lock);addEventListener('mousemove',move);addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);addEventListener('resize',resize);
@@ -13307,7 +13333,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  vx+=((r*Math.cos(yaw)-f*Math.sin(yaw))*speed-vx)*blend;vz+=((-f*Math.cos(yaw)-r*Math.sin(yaw))*speed-vz)*blend;
  const nx=THREE.MathUtils.clamp(camera.position.x+vx*dt,-5.63,5.63),nz=THREE.MathUtils.clamp(camera.position.z+vz*dt,-4.63,4.63);
  if(!blocked(nx,camera.position.z))camera.position.x=nx;
- if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);updateScissors(dt);hovered=active?getHovered():null;updateItemLabel(dt);updateBush(dt);renderScene(hovered==='switch'||hovered==='scissors');raf=requestAnimationFrame(frame);}
+ if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);updateScissors(dt);hovered=active?getHovered():null;updateItemLabel(dt);updateBush(dt);renderScene(hovered==='switch'||hovered==='scissors'||hovered==='leaves');raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
  window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});hpTexture.dispose();hpMaterial.dispose();itemLabelTexture.dispose();itemLabelMaterial.dispose();maskTarget.dispose();maskWhite.dispose();maskBlack.dispose();maskHidden.dispose();outlineMaterial.dispose();outlineQuad.geometry.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
 })();
