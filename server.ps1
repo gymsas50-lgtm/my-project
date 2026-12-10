@@ -22,7 +22,7 @@ $worker = Start-Job -ArgumentList $site -ScriptBlock {
   try {
    $nonce = [guid]::NewGuid().ToString('N')
    $refs = Join-Path $site 'refs.tmp'
-   Download ('https://github.com/gymsas50-lgtm/my-project.git/info/refs?service=git-upload-pack&t=' + $nonce) $refs
+   Download ('https://github.com/gymsas50-lgtm/my-project.git/info/refs?service=git-upload-pack') $refs
    $advertisement = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($refs))
    $head = [regex]::Match($advertisement, '([0-9a-f]{40}) refs/heads/main')
    if (-not $head.Success) { throw 'Cannot read main commit' }
