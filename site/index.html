@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.0.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Металлоискатель — 3D</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c4dce5;font-family:Arial,sans-serif}#scene,canvas{width:100%;height:100%;display:block}#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#18251c50;cursor:pointer}.panel{padding:32px 40px;background:#17251ee8;color:#edf2e6;border:1px solid #ffffff30;border-radius:10px;text-align:center}.panel strong{display:block;font-size:25px;margin-bottom:16px}.panel p{font-size:14px;line-height:1.8;color:#c3cebf;margin:8px 0}.version{position:fixed;bottom:12px;left:14px;color:#fff9;font:12px Arial;pointer-events:none}</style></head><body><div id="scene"></div><div class="version">v3.0.0</div><div id="start"><div class="panel"><strong>Прогулка с металлоискателем</strong><p>Нажми, чтобы начать</p><p>WASD / ЦФЫВ — ходьба · Мышь — обзор<br>Shift — быстрее · Esc — освободить курсор</p></div></div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.0.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Металлоискатель — 3D</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c4dce5;font-family:Arial,sans-serif}#scene,canvas{width:100%;height:100%;display:block}#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#18251c50;cursor:pointer}.panel{padding:32px 40px;background:#17251ee8;color:#edf2e6;border:1px solid #ffffff30;border-radius:10px;text-align:center}.panel strong{display:block;font-size:25px;margin-bottom:16px}.panel p{font-size:14px;line-height:1.8;color:#c3cebf;margin:8px 0}.version{position:fixed;bottom:12px;left:14px;color:#fff9;font:12px Arial;pointer-events:none}</style></head><body><div id="scene"></div><div class="version">v3.0.1</div><div id="start"><div class="panel"><strong>Прогулка с металлоискателем</strong><p>Нажми, чтобы начать</p><p>WASD / ЦФЫВ — ходьба · Мышь — обзор<br>Shift — быстрее · Esc — освободить курсор</p></div></div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -27,21 +27,37 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  const viewScene=new THREE.Scene();viewScene.add(new THREE.HemisphereLight(0xe9f5ff,0x4c5847,2.6));const lamp=new THREE.DirectionalLight(0xffefd8,2.4);lamp.position.set(-3,5,2);viewScene.add(lamp);
  const viewCamera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.02,12);
  const detector=new THREE.Group();viewScene.add(detector);
- const black=new THREE.MeshStandardMaterial({color:'#222a2c',roughness:.65,metalness:.25});const metal=new THREE.MeshStandardMaterial({color:'#7f8c8a',roughness:.38,metalness:.8});const yellow=new THREE.MeshStandardMaterial({color:'#d3a638',roughness:.5,metalness:.25});
- function block(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);detector.add(m);return m;}
- function rod(a,b,r,mat){const delta=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),12),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());detector.add(m);return m;}
- rod(new THREE.Vector3(.38,-.48,-.44),new THREE.Vector3(.15,-1.12,-2.05),.027,metal);
- rod(new THREE.Vector3(.38,-.48,-.44),new THREE.Vector3(.45,-.66,-.2),.052,black);
- block(.24,.065,.32,black,.47,-.58,-.15);
- const housing=block(.3,.1,.23,yellow,.36,-.39,-.67);housing.rotation.x=.2;
- const display=block(.23,.009,.14,black,.36,-.334,-.67);display.rotation.x=.2;
- const screen=block(.17,.011,.085,new THREE.MeshStandardMaterial({color:'#9ecca1',emissive:'#426444',emissiveIntensity:.3,roughness:.45}),.36,-.326,-.67);screen.rotation.x=.2;
- for(let i=0;i<3;i++)block(.025,.015,.024,black,.29+i*.065,-.329,-.58);
- const coil=new THREE.Mesh(new THREE.TorusGeometry(.32,.025,10,48),black);coil.rotation.x=Math.PI/2;coil.position.set(.15,-1.14,-2.08);coil.scale.x=1.24;detector.add(coil);
- rod(new THREE.Vector3(-.23,-1.14,-2.08),new THREE.Vector3(.53,-1.14,-2.08),.014,black);
- rod(new THREE.Vector3(.15,-1.14,-2.39),new THREE.Vector3(.15,-1.14,-1.77),.014,black);
- const cablePoints=[];for(let i=0;i<150;i++){const t=i/149,a=t*Math.PI*2*13;cablePoints.push(new THREE.Vector3(.38+(.15-.38)*t+Math.cos(a)*.034,-.48+(-1.12+.48)*t+Math.sin(a)*.034,-.44+(-2.05+.44)*t));}
- detector.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePoints),180,.007,5,false),black));
+ const black=new THREE.MeshStandardMaterial({color:'#222a30',roughness:.55,metalness:.3});
+ const metal=new THREE.MeshStandardMaterial({color:'#737f86',roughness:.35,metalness:.8});
+ const orange=new THREE.MeshStandardMaterial({color:'#db6f2e',roughness:.5,metalness:.2});
+ function block(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;}
+ function rod(a,b,r,mat,parent=detector){const delta=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),14),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());parent.add(m);return m;}
+ // Compact S-shaft with a raised grip and adjustable lower tube.
+ const points=[new THREE.Vector3(.34,-.57,-.28),new THREE.Vector3(.30,-.48,-.66),new THREE.Vector3(.18,-.76,-1.23),new THREE.Vector3(.10,-1.08,-2.12)];
+ const shaft=new THREE.CatmullRomCurve3(points);detector.add(new THREE.Mesh(new THREE.TubeGeometry(shaft,40,.023,12,false),metal));
+ rod(new THREE.Vector3(.19,-.77,-1.25),new THREE.Vector3(.13,-.91,-1.65),.032,black);
+ rod(new THREE.Vector3(.30,-.48,-.66),new THREE.Vector3(.30,-.33,-.52),.042,black);
+ block(detector,.105,.06,.15,orange,.30,-.34,-.52);
+ // Small forearm support; no arm geometry.
+ block(detector,.22,.035,.19,black,.35,-.56,-.24);
+ block(detector,.025,.10,.19,black,.23,-.52,-.24);block(detector,.025,.10,.19,black,.47,-.52,-.24);
+ // Angled slim instrument panel.
+ const panel=new THREE.Group();panel.position.set(.30,-.29,-.75);panel.rotation.x=-.40;detector.add(panel);
+ block(panel,.245,.15,.065,black,0,0,0);
+ block(panel,.012,.13,.073,orange,-.12,0,0);block(panel,.012,.13,.073,orange,.12,0,0);
+ block(panel,.192,.086,.008,metal,0,.017,.036);
+ const lcd=new THREE.MeshStandardMaterial({color:'#b6d4ba',emissive:'#536e58',emissiveIntensity:.25,roughness:.4});block(panel,.177,.073,.009,lcd,0,.018,.042);
+ const ink=new THREE.MeshBasicMaterial({color:'#314b3d'});
+ // Simple readout bars, integrated into the screen.
+ for(let i=0;i<6;i++)block(panel,.011,.009+i*.005,.002,ink,-.063+i*.021,.003+i*.002,.048);
+ for(let i=0;i<3;i++){const button=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.008,14),i===1?orange:black);button.rotation.x=Math.PI/2;button.position.set(-.058+i*.058,-.051,.037);panel.add(button);}
+ // Open elliptical double-D search coil.
+ const coil=new THREE.Mesh(new THREE.TorusGeometry(.29,.022,10,56),black);coil.rotation.x=Math.PI/2;coil.scale.set(1.12,1.42,1);coil.position.set(.10,-1.10,-2.15);detector.add(coil);
+ rod(new THREE.Vector3(.10,-1.10,-2.55),new THREE.Vector3(.10,-1.10,-1.75),.014,black);
+ rod(new THREE.Vector3(-.21,-1.10,-2.15),new THREE.Vector3(.41,-1.10,-2.15),.012,black);
+ block(detector,.10,.07,.10,orange,.10,-1.065,-2.12);
+ const cablePoints=[];for(let i=0;i<180;i++){const t=i/179,base=shaft.getPoint(t),angle=t*Math.PI*22;base.x+=Math.cos(angle)*.032;base.y+=Math.sin(angle)*.032;cablePoints.push(base);}
+ detector.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePoints),200,.006,5,false),black));
  let yaw=0,pitch=-.15,vx=0,vz=0,raf=0,last=0,walk=0;const keys=new Set(),overlay=document.getElementById('start');
  function begin(){const promise=renderer.domElement.requestPointerLock();if(promise&&promise.catch)promise.catch(()=>{});}
  function lock(){overlay.style.display=document.pointerLockElement===renderer.domElement?'none':'flex';keys.clear();}
@@ -57,7 +73,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   if(f&&r){f*=Math.SQRT1_2;r*=Math.SQRT1_2;}const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?6:3.4;
   const tx=(r*Math.cos(yaw)-f*Math.sin(yaw))*speed,tz=(-f*Math.cos(yaw)-r*Math.sin(yaw))*speed,blend=1-Math.exp(-12*dt);
   vx+=(tx-vx)*blend;vz+=(tz-vz)*blend;camera.position.x=THREE.MathUtils.clamp(camera.position.x+vx*dt,-22,22);camera.position.z=THREE.MathUtils.clamp(camera.position.z+vz*dt,-22,22);camera.rotation.set(pitch,yaw,0);
-  const motion=Math.min(1,Math.hypot(vx,vz)/3.4);walk+=Math.hypot(vx,vz)*dt*2.3;detector.position.set(Math.sin(walk*.5)*.018*motion,Math.cos(walk)*.014*motion,0);detector.rotation.z=Math.sin(walk*.5)*.009*motion;
+  const motion=Math.min(1,Math.hypot(vx,vz)/3.4);walk+=Math.hypot(vx,vz)*dt*2.3;detector.position.set(.26+Math.sin(walk*.5)*.018*motion,.03+Math.cos(walk)*.014*motion,-.27);detector.rotation.z=Math.sin(walk*.5)*.009*motion;
   renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(viewScene,viewCamera);raf=requestAnimationFrame(frame);
  }
  raf=requestAnimationFrame(frame);
