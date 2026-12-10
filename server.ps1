@@ -18,7 +18,7 @@ $worker = Start-Job -ArgumentList $site -ScriptBlock {
    $commit = $head.Groups[1].Value
    if ($commit -eq $script:lastCommit) {
     Write-Output ((Get-Date -Format 'HH:mm:ss') + ' GitHub OK | commit ' + $commit.Substring(0,7))
-    Start-Sleep -Seconds 2
+    Start-Sleep -Milliseconds 500
     continue
    }
    $temporary = Join-Path $site 'download.tmp'
@@ -36,7 +36,7 @@ $worker = Start-Job -ArgumentList $site -ScriptBlock {
    $script:lastCommit = $commit
    Write-Output ((Get-Date -Format 'HH:mm:ss') + ' GitHub OK | version ' + $v.version)
   } catch { Write-Output ((Get-Date -Format 'HH:mm:ss') + ' Update error: ' + $_.Exception.Message) }
-  Start-Sleep -Seconds 2
+  Start-Sleep -Milliseconds 500
  }
 }
 function Version { try { (Get-Content (Join-Path $site 'version.json') -Raw | ConvertFrom-Json).version } catch { 'unknown' } }
@@ -48,7 +48,7 @@ foreach ($port in 8765..8774) {
 if (-not $listener) { Stop-Job $worker; Remove-Job $worker; throw 'Ports 8765-8774 are busy.' }
 $url = 'http://localhost:' + $port + '/'
 Write-Host ('MY PROJECT: ' + $url) -ForegroundColor Green
-Write-Host 'Keep this window open. GitHub check interval: 2 seconds.'
+Write-Host 'Keep this window open. GitHub check pause: 0.5 seconds.'
 Start-Process $url
 try {
     while ($true) {
