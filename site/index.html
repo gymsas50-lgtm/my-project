@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.6.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.6.4"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -89,24 +89,26 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  const maskBlack=new THREE.MeshBasicMaterial({color:0x000000});
  const maskHidden=new THREE.MeshBasicMaterial({visible:false});
  const outlineScene=new THREE.Scene(),outlineCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
- const outlineMaterial=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{image:{value:colorTarget.texture},mask:{value:maskTarget.texture},pixel:{value:new THREE.Vector2(1,1)}},vertexShader:`varying vec2 uvPosition;void main(){uvPosition=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`
- uniform sampler2D image;uniform sampler2D mask;uniform vec2 pixel;varying vec2 uvPosition;
+ const outlineMaterial=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{highlight:{value:0},image:{value:colorTarget.texture},mask:{value:maskTarget.texture},pixel:{value:new THREE.Vector2(1,1)}},vertexShader:`varying vec2 uvPosition;void main(){uvPosition=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`
+ uniform float highlight;uniform sampler2D image;uniform sampler2D mask;uniform vec2 pixel;varying vec2 uvPosition;
  void main(){vec4 base=texture2D(image,uvPosition);float inside=texture2D(mask,uvPosition).r;float around=0.;
  for(int x=-3;x<=3;x++){for(int y=-3;y<=3;y++){if(x*x+y*y<=9)around=max(around,texture2D(mask,uvPosition+vec2(float(x),float(y))*pixel).r);}}
- float edge=around*(1.-inside);gl_FragColor=vec4(mix(base.rgb,vec3(1.,.78,.025),edge),1.);
+ float edge=around*(1.-inside)*highlight;gl_FragColor=vec4(mix(base.rgb,vec3(1.,.78,.025),edge),1.);
  #include <colorspace_fragment>
  }`});
  const outlineQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),outlineMaterial);outlineScene.add(outlineQuad);
  let targetWidth=0,targetHeight=0;
  function renderScene(highlight){
-  if(!highlight){renderer.render(scene,camera);return;}
+  outlineMaterial.uniforms.highlight.value=highlight?1:0;
   const size=renderer.getDrawingBufferSize(new THREE.Vector2());
   if(size.x!==targetWidth||size.y!==targetHeight){targetWidth=size.x;targetHeight=size.y;colorTarget.setSize(size.x,size.y);maskTarget.setSize(size.x,size.y);outlineMaterial.uniforms.pixel.value.set(1/size.x,1/size.y);}
   renderer.setRenderTarget(colorTarget);renderer.render(scene,camera);
+  if(highlight){
   const previousBackground=scene.background;scene.background=new THREE.Color(0);const saved=[];
   scene.traverse(o=>{if(!o.isMesh)return;saved.push([o,o.material]);o.material=o===switchTarget?maskHidden:([switchPlate,rocker].includes(o)?maskWhite:maskBlack);});
   renderer.setRenderTarget(maskTarget);renderer.render(scene,camera);
   saved.forEach(([mesh,material])=>mesh.material=material);scene.background=previousBackground;
+  }
   renderer.setRenderTarget(null);renderer.render(outlineScene,outlineCamera);
  }
  const ray=new THREE.Raycaster();ray.far=2.3;const center=new THREE.Vector2(0,0),hint=document.getElementById('interact');
