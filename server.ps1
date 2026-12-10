@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $site = Join-Path $PSScriptRoot 'site'
 $remoteBase = 'https://raw.githubusercontent.com/gymsas50-lgtm/my-project/main/site/'
-$script:lastCheck = [datetime]::MinValue
+$script:lastCheck = Get-Date
 function Version { try { (Get-Content (Join-Path $site 'version.json') -Raw | ConvertFrom-Json).version } catch { 'unknown' } }
 function Update-Site {
     $script:lastCheck = Get-Date
@@ -32,12 +32,18 @@ Write-Host 'Keep this window open. GitHub check interval: 2 seconds.'
 Start-Process $url
 try {
     while ($true) {
-        if (((Get-Date) - $script:lastCheck).TotalSeconds -ge 2) { Update-Site }
-        if (-not $listener.Pending()) { Start-Sleep -Milliseconds 30; continue }
+        if (-not $listener.Pending()) {
+            if (((Get-Date) - $script:lastCheck).TotalSeconds -ge 2) { Update-Site }
+            Start-Sleep -Milliseconds 30; continue
+        }
         $client = $listener.AcceptTcpClient()
         try {
-            $client.ReceiveTimeout = 2000; $client.SendTimeout = 2000
+            $client.ReceiveTimeout = 10000; $client.SendTimeout = 10000
             $stream = $client.GetStream()
+            # Browsers may open speculative connections without sending a request.
+            $waitUntil = (Get-Date).AddMilliseconds(150)
+            while (-not $stream.DataAvailable -and (Get-Date) -lt $waitUntil) { Start-Sleep -Milliseconds 5 }
+            if (-not $stream.DataAvailable) { continue }
             $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::ASCII, $false, 1024, $true)
             $first = $reader.ReadLine()
             if (-not $first) { continue }
@@ -49,7 +55,9 @@ try {
             else { $status = '404 Not Found'; $bytes = [Text.Encoding]::UTF8.GetBytes('Not found'); $type = 'text/plain' }
             $head = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 $status`r`nContent-Type: $type`r`nContent-Length: $($bytes.Length)`r`nCache-Control: no-store`r`nConnection: close`r`n`r`n")
             $stream.Write($head,0,$head.Length); $stream.Write($bytes,0,$bytes.Length); $stream.Flush()
-        } catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
+        } catch {
+            # Closed or incomplete browser connections are safe to discard.
+        }
         finally { $client.Close() }
     }
 } finally { $listener.Stop() }

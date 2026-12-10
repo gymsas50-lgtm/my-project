@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>html,body{margin:0;min-height:100%;background:white}</style></head><body><script>
-const pageVersion='1.0.0';let checking=false;
+const pageVersion='1.0.1';let checking=false;
 async function check(){if(checking)return;checking=true;try{const r=await fetch('/__version',{cache:'no-store'});if(r.ok){const v=(await r.text()).trim();if(v&&v!=='unknown'&&v!==pageVersion)location.reload()}}catch(e){}finally{checking=false}}
 setInterval(check,2000);check();
 </script></body></html>
