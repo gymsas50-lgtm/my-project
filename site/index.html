@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-version="1.2.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.3</div><script>
+<html lang="ru" data-version="1.2.4"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.4</div><script>
 (()=>{
  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
  const W=1280,H=720,floor=610;
@@ -71,8 +71,7 @@
    ctx.fillStyle=edge;ctx.fillRect(lx+1,54-lift,7,1);
   }
   plate(-10,37,20,9,dark);
-  // Rear power pack and forward-projecting chest make the profile clear.
-  plate(-16,24,8,15,dark,2);ctx.fillStyle=edge;ctx.fillRect(-15,26,2,8);
+  // Compact torso without a backpack.
   plate(-10,22,23,19,armor,3);plate(8,25,7,11,edge,2);
   ctx.fillStyle=dark;ctx.fillRect(11,29,3,5);
   ctx.fillStyle='#233438';ctx.fillRect(-3,18,8,6);
@@ -84,6 +83,17 @@
   ctx.fillStyle=edge;ctx.fillRect(-7,3,15,2);
   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-5,12,5,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=edge;ctx.beginPath();ctx.arc(-5,12,2.5,0,Math.PI*2);ctx.fill();
+  // Articulated robot arm: shoulder, elbow and wrist point toward the pistol.
+  ctx.save();ctx.translate(-2,28);
+  const armAim=isDummy?0:Math.atan2(mouse.y-(actor.y+28),Math.abs(mouse.x-(actor.x+actor.w/2)));
+  ctx.rotate(armAim);
+  ctx.fillStyle=dark;ctx.fillRect(0,-4,15,8);
+  ctx.fillStyle=armor;ctx.fillRect(2,-4,10,6);
+  ctx.fillStyle=edge;ctx.beginPath();ctx.arc(14,0,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=armor;ctx.fillRect(14,-3,16,6);
+  ctx.fillStyle=edge;ctx.fillRect(16,-3,12,1.5);
+  ctx.fillStyle=dark;ctx.fillRect(28,-4,6,8);
+  ctx.restore();
   // Near shoulder joint instead of a frontal chest core.
   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-2,28,7,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=edge;ctx.beginPath();ctx.arc(-2,28,4,0,Math.PI*2);ctx.fill();
