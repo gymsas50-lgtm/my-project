@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.6.5"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.7.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -35,6 +35,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  // Wooden table set along the right side wall.
  box(1.1,.13,2.1,wood,5.22,.85,-.6,true);
  for(const x of [4.82,5.62])for(const z of [-1.48,.28])box(.12,.8,.12,wood,x,.4,z);
+ // Rectangular raised garden bed beside the table, along the same wall.
+ const planterWood=new THREE.MeshStandardMaterial({color:'#66513b',roughness:1});
+ const soil=new THREE.MeshStandardMaterial({color:'#382a20',roughness:1});
+ const leafMat=new THREE.MeshStandardMaterial({color:'#397440',roughness:.95});
+ const leafLight=new THREE.MeshStandardMaterial({color:'#528b48',roughness:.95});
+ const stemMat=new THREE.MeshStandardMaterial({color:'#4a5431',roughness:1});
+ const bedX=5.12,bedZ=1.9;
+ box(1.20,.14,1.7,planterWood,bedX,.07,bedZ,true);
+ for(const x of [bedX-.57,bedX+.57])box(.08,.43,1.7,planterWood,x,.285,bedZ);
+ for(const z of [bedZ-.81,bedZ+.81])box(1.20,.43,.08,planterWood,bedX,.285,z);
+ box(1.04,.18,1.53,soil,bedX,.32,bedZ);
+ function branch(from,to,r){const delta=new THREE.Vector3().subVectors(to,from);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.65,r,delta.length(),7),stemMat);mesh.position.copy(from).add(to).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());scene.add(mesh);}
+ const base=new THREE.Vector3(bedX,.41,bedZ);branch(base,new THREE.Vector3(bedX,1.12,bedZ),.035);
+ for(let i=0;i<9;i++){
+  const angle=i*2.4,r=.22+(i%3)*.07,h=.77+(i%4)*.13;
+  const tip=new THREE.Vector3(bedX+Math.cos(angle)*r,h,bedZ+Math.sin(angle)*r);
+  branch(new THREE.Vector3(bedX,.55+(i%3)*.10,bedZ),tip,.017);
+  const cluster=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),i%3?leafMat:leafLight);cluster.position.copy(tip);cluster.scale.set(1.1,.85,1);scene.add(cluster);
+ }
  // Modern freestanding cooker: enamel body, dark oven glass and ceramic hob.
  const enamel=new THREE.MeshStandardMaterial({color:'#e5e7e8',roughness:.35,metalness:.18});
  const glass=new THREE.MeshStandardMaterial({color:'#101a22',roughness:.18,metalness:.35});
