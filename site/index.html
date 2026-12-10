@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.6.2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.6.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -82,10 +82,33 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  const switchPlate=box(.18,.27,.035,enamel,1.25,1.35,-4.867);
  const rocker=box(.105,.16,.035,new THREE.MeshStandardMaterial({color:'#c9c9bf',roughness:.6}),1.25,1.35,-4.832);rocker.rotation.x=-.14;
  const switchTarget=box(.28,.36,.06,new THREE.MeshBasicMaterial({visible:false}),1.25,1.35,-4.82);
- // Depth-tested edge lines only: no highlight fill and no x-ray rendering.
- const outlineMaterial=new THREE.LineBasicMaterial({color:'#ffda38',depthTest:true,depthWrite:false});
- const plateOutline=new THREE.LineSegments(new THREE.EdgesGeometry(switchPlate.geometry),outlineMaterial);
- plateOutline.position.copy(switchPlate.position);plateOutline.scale.set(1.018,1.012,1.04);scene.add(plateOutline);plateOutline.visible=false;
+ // Screen-space silhouette outline, equivalent to an occluded, fill-free Highlight.
+ const colorTarget=new THREE.WebGLRenderTarget(1,1);
+ const maskTarget=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+ const maskWhite=new THREE.MeshBasicMaterial({color:0xffffff});
+ const maskBlack=new THREE.MeshBasicMaterial({color:0x000000});
+ const maskHidden=new THREE.MeshBasicMaterial({visible:false});
+ const outlineScene=new THREE.Scene(),outlineCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+ const outlineMaterial=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{image:{value:colorTarget.texture},mask:{value:maskTarget.texture},pixel:{value:new THREE.Vector2(1,1)}},vertexShader:`varying vec2 uvPosition;void main(){uvPosition=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`
+ uniform sampler2D image;uniform sampler2D mask;uniform vec2 pixel;varying vec2 uvPosition;
+ void main(){vec4 base=texture2D(image,uvPosition);float inside=texture2D(mask,uvPosition).r;float around=0.;
+ for(int x=-3;x<=3;x++){for(int y=-3;y<=3;y++){if(x*x+y*y<=9)around=max(around,texture2D(mask,uvPosition+vec2(float(x),float(y))*pixel).r);}}
+ float edge=around*(1.-inside);gl_FragColor=vec4(mix(base.rgb,vec3(1.,.78,.025),edge),1.);
+ #include <colorspace_fragment>
+ }`});
+ const outlineQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),outlineMaterial);outlineScene.add(outlineQuad);
+ let targetWidth=0,targetHeight=0;
+ function renderScene(highlight){
+  if(!highlight){renderer.render(scene,camera);return;}
+  const size=renderer.getDrawingBufferSize(new THREE.Vector2());
+  if(size.x!==targetWidth||size.y!==targetHeight){targetWidth=size.x;targetHeight=size.y;colorTarget.setSize(size.x,size.y);maskTarget.setSize(size.x,size.y);outlineMaterial.uniforms.pixel.value.set(1/size.x,1/size.y);}
+  renderer.setRenderTarget(colorTarget);renderer.render(scene,camera);
+  const previousBackground=scene.background;scene.background=new THREE.Color(0);const saved=[];
+  scene.traverse(o=>{if(!o.isMesh)return;saved.push([o,o.material]);o.material=o===switchTarget?maskHidden:([switchPlate,rocker].includes(o)?maskWhite:maskBlack);});
+  renderer.setRenderTarget(maskTarget);renderer.render(scene,camera);
+  saved.forEach(([mesh,material])=>mesh.material=material);scene.background=previousBackground;
+  renderer.setRenderTarget(null);renderer.render(outlineScene,outlineCamera);
+ }
  const ray=new THREE.Raycaster();ray.far=2.3;const center=new THREE.Vector2(0,0),hint=document.getElementById('interact');
  function canSwitch(){camera.updateMatrixWorld();scene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=scene.children.filter(o=>o.isMesh&&(o===switchTarget||o.material.visible!==false));const hits=ray.intersectObjects(meshes,false);return hits.length>0&&[switchTarget,switchPlate,rocker].includes(hits[0].object);}
  function toggleLight(){if(document.pointerLockElement!==renderer.domElement||!canSwitch())return;lightOn=!lightOn;roomLight.visible=lightOn;lampMaterial.emissiveIntensity=lightOn?.9:0;lampMaterial.color.set(lightOn?'#fff0cf':'#999a98');rocker.rotation.x=lightOn?-.14:.14;}
@@ -105,9 +128,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  vx+=((r*Math.cos(yaw)-f*Math.sin(yaw))*speed-vx)*blend;vz+=((-f*Math.cos(yaw)-r*Math.sin(yaw))*speed-vz)*blend;
  const nx=THREE.MathUtils.clamp(camera.position.x+vx*dt,-5.63,5.63),nz=THREE.MathUtils.clamp(camera.position.z+vz*dt,-4.63,4.63);
  if(!blocked(nx,camera.position.z))camera.position.x=nx;
- if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);hint.hidden=true;const hover=active&&canSwitch();plateOutline.visible=hover;renderer.render(scene,camera);raf=requestAnimationFrame(frame);}
+ if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);hint.hidden=true;const hover=active&&canSwitch();renderScene(hover);raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});colorTarget.dispose();maskTarget.dispose();maskWhite.dispose();maskBlack.dispose();maskHidden.dispose();outlineMaterial.dispose();outlineQuad.geometry.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
 })();
 </script><script>
 (()=>{
