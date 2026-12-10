@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.7.2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.8.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -130,6 +130,34 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  const switchPlate=box(.18,.27,.035,enamel,1.25,1.35,-4.867);
  const rocker=box(.105,.16,.035,new THREE.MeshStandardMaterial({color:'#c9c9bf',roughness:.6}),1.25,1.35,-4.832);rocker.rotation.x=-.14;
  const switchTarget=box(.28,.36,.06,new THREE.MeshBasicMaterial({visible:false}),1.25,1.35,-4.82);
+ // Pickup scissors, initially resting on the tabletop.
+ const scissors=new THREE.Group();scene.add(scissors);
+ const scissorsSteel=new THREE.MeshStandardMaterial({color:'#aab8bf',metalness:.85,roughness:.28});
+ const scissorsGrip=new THREE.MeshStandardMaterial({color:'#bd5937',roughness:.65});
+ function scissorBox(w,h,d,mat,x,y,z,angle=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.z=angle;scissors.add(m);return m;}
+ for(const side of [-1,1]){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.052,.012,10,28),scissorsGrip);ring.scale.y=1.3;ring.position.set(side*.058,-.12,side*.003);scissors.add(ring);
+  scissorBox(.017,.10,.012,scissorsSteel,side*.029,-.039,side*.004,-side*.42);
+  const bladeShape=new THREE.Shape();bladeShape.moveTo(-.014,0);bladeShape.lineTo(.015,0);bladeShape.lineTo(.008,.23);bladeShape.lineTo(-.008,.19);bladeShape.closePath();
+  const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape,{depth:.006,bevelEnabled:true,bevelSize:.001,bevelThickness:.001,bevelSegments:1,steps:1}),scissorsSteel);blade.rotation.z=side*.13;blade.position.set(0,0,side*.006);scissors.add(blade);
+ }
+ const pivot=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.021,16),scissorsSteel);pivot.rotation.x=Math.PI/2;scissors.add(pivot);
+ scissors.position.set(5.20,.934,-.50);scissors.rotation.set(-Math.PI/2,0,.4);
+ const scissorsMeshes=[];scissors.traverse(o=>{if(o.isMesh)scissorsMeshes.push(o);});
+ let scissorsHeld=false,scissorsFalling=false,hovered=null;
+ const dropVelocity=new THREE.Vector3(),downRay=new THREE.Raycaster();
+ scene.add(camera);
+ function takeScissors(){camera.attach(scissors);scissors.position.set(.34,-.28,-.65);scissors.rotation.set(.12,-.25,-.45);scissorsHeld=true;scissorsFalling=false;hovered=null;}
+ function dropScissors(){if(!scissorsHeld)return;scene.attach(scissors);const direction=new THREE.Vector3();camera.getWorldDirection(direction);scissors.position.copy(camera.position).addScaledVector(direction,.65);scissors.rotation.set(-Math.PI/2,0,yaw);dropVelocity.copy(direction).multiplyScalar(1.7);dropVelocity.y=Math.max(.3,dropVelocity.y);scissorsHeld=false;scissorsFalling=true;}
+ function updateScissors(dt){if(!scissorsFalling)return;
+  dropVelocity.y-=9.8*dt;scissors.position.x=THREE.MathUtils.clamp(scissors.position.x+dropVelocity.x*dt,-5.7,5.7);scissors.position.z=THREE.MathUtils.clamp(scissors.position.z+dropVelocity.z*dt,-4.7,4.7);
+  const oldY=scissors.position.y;const nextY=oldY+dropVelocity.y*dt;
+  downRay.set(new THREE.Vector3(scissors.position.x,oldY+.04,scissors.position.z),new THREE.Vector3(0,-1,0));downRay.far=Math.max(.1,oldY-nextY+.09);
+  scene.updateMatrixWorld();const surfaces=[];scene.traverse(o=>{if(o.isMesh&&!scissorsMeshes.includes(o)&&o!==switchTarget&&o.material.visible!==false)surfaces.push(o);});
+  const hits=downRay.intersectObjects(surfaces,false);
+  if(dropVelocity.y<0&&hits.length&&nextY<=hits[0].point.y+.025){scissors.position.y=hits[0].point.y+.025;scissorsFalling=false;dropVelocity.set(0,0,0);}
+  else{scissors.position.y=nextY;if(nextY<.025){scissors.position.y=.025;scissorsFalling=false;}}
+ }
  // Screen-space silhouette outline, equivalent to an occluded, fill-free Highlight.
  const maskTarget=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
  const maskWhite=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -152,21 +180,22 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   if(size.x!==targetWidth||size.y!==targetHeight){targetWidth=size.x;targetHeight=size.y;maskTarget.setSize(size.x,size.y);outlineMaterial.uniforms.pixel.value.set(1/size.x,1/size.y);}
   if(highlight){
   const previousBackground=scene.background;scene.background=new THREE.Color(0);const saved=[];
-  scene.traverse(o=>{if(!o.isMesh)return;saved.push([o,o.material]);o.material=o===switchTarget?maskHidden:([switchPlate,rocker].includes(o)?maskWhite:maskBlack);});
+  scene.traverse(o=>{if(!o.isMesh)return;saved.push([o,o.material]);o.material=o===switchTarget?maskHidden:((hovered==='switch'?[switchPlate,rocker].includes(o):scissorsMeshes.includes(o))?maskWhite:maskBlack);});
   renderer.setRenderTarget(maskTarget);renderer.render(scene,camera);
   saved.forEach(([mesh,material])=>mesh.material=material);scene.background=previousBackground;
   }
   renderer.setRenderTarget(null);const autoClear=renderer.autoClear;renderer.autoClear=false;renderer.render(outlineScene,outlineCamera);renderer.autoClear=autoClear;
  }
  const ray=new THREE.Raycaster();ray.far=2.3;const center=new THREE.Vector2(0,0),hint=document.getElementById('interact');
- function canSwitch(){camera.updateMatrixWorld();scene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=scene.children.filter(o=>o.isMesh&&(o===switchTarget||o.material.visible!==false));const hits=ray.intersectObjects(meshes,false);return hits.length>0&&[switchTarget,switchPlate,rocker].includes(hits[0].object);}
+ function getHovered(){camera.updateMatrixWorld();scene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=[];scene.traverse(o=>{if(o.isMesh&&(o===switchTarget||o.material.visible!==false)&&!(scissorsHeld&&scissorsMeshes.includes(o)))meshes.push(o);});const hits=ray.intersectObjects(meshes,false);if(!hits.length)return null;const object=hits[0].object;if([switchTarget,switchPlate,rocker].includes(object))return 'switch';if(!scissorsHeld&&scissorsMeshes.includes(object))return 'scissors';return null;}
+ function canSwitch(){return getHovered()==='switch';}
  function toggleLight(){if(document.pointerLockElement!==renderer.domElement||!canSwitch())return;lightOn=!lightOn;roomLight.visible=lightOn;lampMaterial.emissiveIntensity=lightOn?.9:0;lampMaterial.color.set(lightOn?'#fff0cf':'#999a98');rocker.rotation.x=lightOn?-.14:.14;}
  function blocked(x,z){return obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);}
  const keys=new Set(),prompt=document.getElementById('prompt');let yaw=0,pitch=-.12,vx=0,vz=0,last=0,raf=0;
- function begin(){if(document.pointerLockElement===renderer.domElement){toggleLight();return;}const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
+ function begin(){if(document.pointerLockElement===renderer.domElement){const target=getHovered();if(target==='scissors')takeScissors();else if(target==='switch')toggleLight();return;}const p=renderer.domElement.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}
  function lock(){keys.clear();prompt.hidden=document.pointerLockElement===renderer.domElement;}
  function move(e){if(document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.002;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002,-1.4,1.4);}
- function down(e){if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
+ function down(e){if(e.code==='KeyQ'&&!e.repeat&&document.pointerLockElement===renderer.domElement){e.preventDefault();dropScissors();}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
  function up(e){keys.delete(e.code);}function blur(){keys.clear();vx=vz=0;}
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
  renderer.domElement.addEventListener('click',begin);prompt.addEventListener('click',begin);document.addEventListener('pointerlockchange',lock);addEventListener('mousemove',move);addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);addEventListener('resize',resize);
@@ -177,7 +206,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  vx+=((r*Math.cos(yaw)-f*Math.sin(yaw))*speed-vx)*blend;vz+=((-f*Math.cos(yaw)-r*Math.sin(yaw))*speed-vz)*blend;
  const nx=THREE.MathUtils.clamp(camera.position.x+vx*dt,-5.63,5.63),nz=THREE.MathUtils.clamp(camera.position.z+vz*dt,-4.63,4.63);
  if(!blocked(nx,camera.position.z))camera.position.x=nx;
- if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);hint.hidden=true;const hover=active&&canSwitch();renderScene(hover);raf=requestAnimationFrame(frame);}
+ if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);updateScissors(dt);hint.hidden=true;hovered=active?getHovered():null;renderScene(!!hovered);raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
  window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});maskTarget.dispose();maskWhite.dispose();maskBlack.dispose();maskHidden.dispose();outlineMaterial.dispose();outlineQuad.geometry.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
 })();
