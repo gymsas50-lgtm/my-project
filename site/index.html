@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.0.3"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Металлоискатель — 3D</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c4dce5;font-family:Arial,sans-serif}#scene,canvas{width:100%;height:100%;display:block}#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#18251c50;cursor:pointer}.panel{padding:32px 40px;background:#17251ee8;color:#edf2e6;border:1px solid #ffffff30;border-radius:10px;text-align:center}.panel strong{display:block;font-size:25px;margin-bottom:16px}.panel p{font-size:14px;line-height:1.8;color:#c3cebf;margin:8px 0}.version{position:fixed;bottom:12px;left:14px;color:#fff9;font:12px Arial;pointer-events:none}</style></head><body><div id="scene"></div><div class="version">v3.0.3</div><div id="start"><div class="panel"><strong>Прогулка с металлоискателем</strong><p>Нажми, чтобы начать</p><p>WASD / ЦФЫВ — ходьба · Мышь — обзор<br>Shift — быстрее · Esc — освободить курсор</p></div></div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.1.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Металлоискатель — 3D</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c4dce5;font-family:Arial,sans-serif}#scene,canvas{width:100%;height:100%;display:block}#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#18251c50;cursor:pointer}.panel{padding:32px 40px;background:#17251ee8;color:#edf2e6;border:1px solid #ffffff30;border-radius:10px;text-align:center}.panel strong{display:block;font-size:25px;margin-bottom:16px}.panel p{font-size:14px;line-height:1.8;color:#c3cebf;margin:8px 0}.version{position:fixed;bottom:12px;left:14px;color:#fff9;font:12px Arial;pointer-events:none}#start{background:linear-gradient(transparent 30%,#101c20a6);cursor:default;align-items:flex-end;padding-bottom:14vh}#startButton{font:600 22px Arial;letter-spacing:2px;color:#f2ecd9;background:#263a29e8;border:1px solid #b7b895;padding:18px 80px;cursor:pointer;box-shadow:0 8px 35px #0005;transition:background .2s,transform .2s}#startButton:hover{background:#3b5336;transform:translateY(-2px)}#startButton:focus-visible{outline:2px solid #fff;outline-offset:5px}</style></head><body><div id="scene"></div><div class="version">v3.1.0</div><div id="start"><button id="startButton" type="button">Старт</button></div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -62,14 +62,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  block(detector,.10,.07,.10,orange,.10,-1.065,-2.12);
  const cablePoints=[];for(let i=0;i<180;i++){const t=i/179,base=shaft.getPoint(t),angle=t*Math.PI*22;base.x+=Math.cos(angle)*.032;base.y+=Math.sin(angle)*.032;cablePoints.push(base);}
  detector.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePoints),200,.006,5,false),black));
- let yaw=0,pitch=-.15,vx=0,vz=0,raf=0,last=0,walk=0;const keys=new Set(),overlay=document.getElementById('start');
+ // Independent menu diorama, not the gameplay world.
+ const menuScene=new THREE.Scene();menuScene.background=new THREE.Color('#91a8ad');menuScene.fog=new THREE.Fog('#91a8ad',18,65);
+ const menuCamera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.05,100);
+ menuScene.add(new THREE.HemisphereLight(0xc9e2ee,0x4a5739,2.1));const evening=new THREE.DirectionalLight(0xffd49c,3.5);evening.position.set(-5,8,2);menuScene.add(evening);
+ const menuGround=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({map:grass,roughness:1}));menuGround.rotation.x=-Math.PI/2;menuScene.add(menuGround);
+ const wood=new THREE.MeshStandardMaterial({color:'#625440',roughness:.95}),canvasMat=new THREE.MeshStandardMaterial({color:'#586b49',roughness:1,side:THREE.DoubleSide}),crateMat=new THREE.MeshStandardMaterial({color:'#777150',roughness:1});
+ function prop(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);menuScene.add(m);return m;}
+ prop(2.5,.12,1.1,wood,0,1.05,0);
+ for(const x of [-1.02,1.02])for(const z of [-.4,.4])prop(.1,1,.1,wood,x,.5,z);
+ const onTable=detector.clone(true);onTable.position.set(.8,1.22,.75);onTable.rotation.set(Math.PI/2,0,-.2);menuScene.add(onTable);
+ prop(.8,.65,.75,crateMat,-2,.325,.8);prop(.65,.5,.65,wood,-2.1,.90,.8);
+ for(const x of [-2.3,-1.8])prop(.06,.6,.79,wood,x,.325,.8);
+ // Triangular canvas tent behind the workbench.
+ const tentGeometry=new THREE.BufferGeometry();tentGeometry.setAttribute('position',new THREE.Float32BufferAttribute([-1.5,0,0, 0,1.9,0, 0,1.9,-2.9, -1.5,0,0, 0,1.9,-2.9, -1.5,0,-2.9, 0,1.9,0, 1.5,0,0, 1.5,0,-2.9, 0,1.9,0, 1.5,0,-2.9, 0,1.9,-2.9],3));tentGeometry.computeVertexNormals();const tent=new THREE.Mesh(tentGeometry,canvasMat);tent.position.set(-1,0,-3);menuScene.add(tent);
+ prop(2.8,.05,2.8,wood,-1,.035,-4.4);
+ for(let i=0;i<40;i++){const a=rnd()*Math.PI*2,r=9+rnd()*25;const x=Math.cos(a)*r,z=Math.sin(a)*r;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.23,4.5,7),bark);trunk.position.set(x,2.25,z);menuScene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2,1),leaves);crown.position.set(x,5,z);crown.scale.y=1.4;menuScene.add(crown);}
+ const lanternMat=new THREE.MeshStandardMaterial({color:'#ffe1a0',emissive:'#ffb641',emissiveIntensity:2});prop(.14,.22,.14,lanternMat,-.85,1.22,.1);prop(.23,.04,.23,black,-.85,1.08,.1);prop(.22,.04,.22,black,-.85,1.35,.1);const lantern=new THREE.PointLight(0xffbd65,3,5);lantern.position.set(-.85,1.4,.1);menuScene.add(lantern);
+ let menuTime=0;
+ let yaw=0,pitch=-.15,vx=0,vz=0,raf=0,last=0,walk=0;const keys=new Set(),overlay=document.getElementById('start'),startButton=document.getElementById('startButton');
  function begin(){const promise=renderer.domElement.requestPointerLock();if(promise&&promise.catch)promise.catch(()=>{});}
  function lock(){overlay.style.display=document.pointerLockElement===renderer.domElement?'none':'flex';keys.clear();}
  function move(e){if(document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.002;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002,-1.35,1.25);}
  function down(e){if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}}
  function up(e){keys.delete(e.code);}function blur(){keys.clear();vx=vz=0;}
- function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=viewCamera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();}
- overlay.addEventListener('click',begin);renderer.domElement.addEventListener('click',begin);document.addEventListener('pointerlockchange',lock);addEventListener('mousemove',move);addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);addEventListener('resize',resize);
+ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=viewCamera.aspect=menuCamera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();viewCamera.updateProjectionMatrix();menuCamera.updateProjectionMatrix();}
+ startButton.addEventListener('click',begin);document.addEventListener('pointerlockchange',lock);addEventListener('mousemove',move);addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);addEventListener('resize',resize);
  renderer.autoClear=false;
  function frame(now){const dt=last?Math.min((now-last)/1000,.04):0;last=now;const active=document.pointerLockElement===renderer.domElement;
   let f=active?(Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'))):0;
@@ -78,10 +96,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const tx=(r*Math.cos(yaw)-f*Math.sin(yaw))*speed,tz=(-f*Math.cos(yaw)-r*Math.sin(yaw))*speed,blend=1-Math.exp(-12*dt);
   vx+=(tx-vx)*blend;vz+=(tz-vz)*blend;camera.position.x=THREE.MathUtils.clamp(camera.position.x+vx*dt,-22,22);camera.position.z=THREE.MathUtils.clamp(camera.position.z+vz*dt,-22,22);camera.rotation.set(pitch,yaw,0);
   const motion=Math.min(1,Math.hypot(vx,vz)/3.4);walk+=Math.hypot(vx,vz)*dt*2.3;detector.position.set(.26+Math.sin(walk*.5)*.018*motion,.03+Math.cos(walk)*.014*motion,-.27);detector.rotation.z=Math.sin(walk*.5)*.009*motion;
-  renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(viewScene,viewCamera);raf=requestAnimationFrame(frame);
+  renderer.clear();
+  if(active){renderer.render(scene,camera);renderer.clearDepth();renderer.render(viewScene,viewCamera);}
+  else{menuTime+=dt;menuCamera.position.set(5.4+Math.sin(menuTime*.12)*.5,3.2+Math.sin(menuTime*.1)*.12,6.8+Math.cos(menuTime*.12)*.4);menuCamera.lookAt(-.4,.9,-1.25);renderer.render(menuScene,menuCamera);}
+  raf=requestAnimationFrame(frame);
  }
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();overlay.removeEventListener('click',begin);renderer.domElement.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();for(const sc of [scene,viewScene])sc.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());grass.dispose();wornTextures.forEach(t=>t.dispose());renderer.dispose();};
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();startButton.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();for(const sc of [scene,viewScene,menuScene])sc.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());grass.dispose();wornTextures.forEach(t=>t.dispose());renderer.dispose();};
 })();
 </script><script>
 (()=>{
