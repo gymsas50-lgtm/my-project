@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="4.2.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="4.2.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -13067,21 +13067,21 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  box(180,.4,180,snowMat,0,-.22,0);
  const pathMat=new THREE.MeshStandardMaterial({color:'#8d969e',roughness:1});box(2.4,.025,32,pathMat,0,-.002,-25);
  // Standalone exterior building: the interior room does not exist in this scene.
- box(28,3.3,10,facade,0,1.65,0);
+ box(46,19.9,10,facade,0,9.95,0);
  const entranceMat=new THREE.MeshStandardMaterial({color:'#34434b',metalness:.45,roughness:.65});
  const entranceDoor=box(1.4,2.4,.08,entranceMat,0,1.2,-5.18);doorParts.push(entranceDoor);
  box(.08,.65,.09,hardware,.48,1.15,-5.25);
 
- box(28,16.5,10,facade,0,11.65,0);
- box(28.45,.22,10.45,snowMat,0,20.01,0);
+
+ box(46.45,.22,10.45,snowMat,0,20.01,0);
  for(let floor=0;floor<6;floor++){
   const cy=1.65+floor*3.3;
-  for(const z of [-5.115,5.115])for(const x of [-12,-9,-6,-3,3,6,9,12]){
+  for(const z of [-5.115,5.115])for(const x of [-21,-18,-15,-12,-9,-6,-3,3,6,9,12,15,18,21]){
    if(floor===0&&z<0&&Math.abs(x)<2)continue;
    box(1.7,1.65,.055,windowFrame,x,cy,z);box(1.48,1.43,.06,windowMat,x,cy,z+(z<0?-.035:.035));
    box(.045,1.45,.075,windowFrame,x,cy,z+(z<0?-.075:.075));box(1.8,.075,.25,snowMat,x,cy-.86,z+(z<0?-.06:.06));
   }
-  for(const x of [-14.115,14.115])for(const z of [-3,0,3]){box(.055,1.65,1.7,windowFrame,x,cy,z);box(.06,1.43,1.48,windowMat,x+(x<0?-.035:.035),cy,z);box(.075,1.45,.045,windowFrame,x+(x<0?-.075:.075),cy,z);box(.25,.075,1.8,snowMat,x,cy-.86,z);}
+  for(const x of [-23.115,23.115])for(const z of [-3,0,3]){box(.055,1.65,1.7,windowFrame,x,cy,z);box(.06,1.43,1.48,windowMat,x+(x<0?-.035:.035),cy,z);box(.075,1.45,.045,windowFrame,x+(x<0?-.075:.075),cy,z);box(.25,.075,1.8,snowMat,x,cy-.86,z);}
  }
  // Wide entrance forecourt, sheltered by a deep contemporary canopy.
  const porchMat=new THREE.MeshStandardMaterial({color:'#64717b',roughness:.9});
@@ -13119,7 +13119,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
   doorPivot.rotation.y=0;
   for(let i=0;i<snowCount;i++){const j=i*3;snowPositions[j]+=.25*dt;snowPositions[j+1]-=snowSpeeds[i]*dt;
    if(snowPositions[j+1]<0){snowPositions[j]=camera.position.x+(Math.random()-.5)*90;snowPositions[j+1]=24+Math.random()*6;snowPositions[j+2]=camera.position.z+(Math.random()-.5)*90;}
-   if(Math.abs(snowPositions[j])<14.4&&Math.abs(snowPositions[j+2])<5.4&&snowPositions[j+1]<20.2)snowPositions[j+1]=26+Math.random()*4;
+   if(Math.abs(snowPositions[j])<23.4&&Math.abs(snowPositions[j+2])<5.4&&snowPositions[j+1]<20.2)snowPositions[j+1]=26+Math.random()*4;
   }snowGeometry.attributes.position.needsUpdate=true;
   if(typeof doorBody!=='undefined'){doorPivot.updateWorldMatrix(true,false);const pos=new THREE.Vector3(.5925,1.075,0).applyMatrix4(doorPivot.matrixWorld);doorBody.position.copy(pos);doorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(0,1,0),doorPivot.rotation.y);doorBody.aabbNeedsUpdate=true;}
  }
@@ -13260,7 +13260,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  physics.solver.iterations=14;streetPhysics.solver.iterations=14;
  const objectMaterial=new CANNON.Material('scissors'),surfaceMaterial=new CANNON.Material('room');
  physics.addContactMaterial(new CANNON.ContactMaterial(objectMaterial,surfaceMaterial,{friction:.65,restitution:.13}));streetPhysics.addContactMaterial(new CANNON.ContactMaterial(objectMaterial,surfaceMaterial,{friction:.65,restitution:.13}));
- for(const [w,h,d,x,y,z] of [[180,.4,180,0,-.22,0],[28,19.9,10,0,9.95,0]]){const body=new CANNON.Body({mass:0,material:surfaceMaterial});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,y,z);streetPhysics.addBody(body);}
+ for(const [w,h,d,x,y,z] of [[180,.4,180,0,-.22,0],[46,19.9,10,0,9.95,0]]){const body=new CANNON.Body({mass:0,material:surfaceMaterial});body.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));body.position.set(x,y,z);streetPhysics.addBody(body);}
  scene.updateMatrixWorld(true);
  scene.traverse(mesh=>{if(mesh.userData.door||!mesh.isMesh||mesh.geometry.type!=='BoxGeometry'||mesh.material.transparent||mesh.material.visible===false)return;
   const params=mesh.geometry.parameters,pos=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();mesh.matrixWorld.decompose(pos,q,scale);
@@ -13461,7 +13461,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  function getHovered(){hoverPile=null;camera.updateMatrixWorld();currentScene.updateMatrixWorld();ray.setFromCamera(center,camera);const meshes=[];currentScene.traverse(o=>{if(o.isMesh&&(!bagMeshes.includes(o)||o.parent.visible)&&!(heldPile&&heldPile.meshes.includes(o))&&!looseLeaves.some(l=>l.mesh===o)&&(!bushMeshes.includes(o)||plant.visible)&&(o===switchTarget||o.material.visible!==false)&&!(scissorsHeld&&scissorsMeshes.includes(o)))meshes.push(o);});const hits=ray.intersectObjects(meshes,false);if(!hits.length)return null;const object=hits[0].object;if(doorParts.includes(object))return 'door';if(heldPile&&heldPile.kind==='powder'&&bagCount>0&&bagMeshes.includes(object))return 'bags';if(heldPile&&heldPile.kind==='leaves'&&!cooking&&potParts.includes(object))return 'pot';if([switchTarget,switchPlate,rocker].includes(object))return 'switch';if(!scissorsHeld&&!heldPile&&scissorsMeshes.includes(object))return 'scissors';if(!scissorsHeld&&!heldPile&&object.userData.leafPile){hoverPile=object.userData.leafPile;return 'leaves';}if(scissorsHeld&&plant.visible&&bushMeshes.includes(object))return 'bush';return null;}
  function canSwitch(){return getHovered()==='switch';}
  function toggleLight(){if(document.pointerLockElement!==renderer.domElement||!canSwitch())return;lightOn=!lightOn;roomLight.visible=lightOn;lampMaterial.emissiveIntensity=lightOn?.9:0;lampMaterial.color.set(lightOn?'#fff0cf':'#999a98');rocker.rotation.x=lightOn?-.14:.14;}
- function blocked(x,z){if(outdoors)return (Math.abs(x)<14.35&&Math.abs(z)<5.45)||streetObstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);if(obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25))return true;
+ function blocked(x,z){if(outdoors)return (Math.abs(x)<23.35&&Math.abs(z)<5.45)||streetObstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25);if(obstacles.some(o=>Math.abs(x-o.x)<o.hw+.25&&Math.abs(z-o.z)<o.hd+.25))return true;
  const dx=x-doorPivot.position.x,dz=z-doorPivot.position.z,c=Math.cos(doorPivot.rotation.y),sn=Math.sin(doorPivot.rotation.y);return Math.abs(c*dx-sn*dz-.5925)<.82&&Math.abs(sn*dx+c*dz)<.30;}
  const keys=new Set(),prompt=document.getElementById('prompt');let yaw=0,pitch=-.12,vx=0,vz=0,last=0,raf=0;
  function teleportEntrance(){
