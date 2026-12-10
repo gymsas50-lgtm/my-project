@@ -1,103 +1,45 @@
 <!doctype html>
-<html lang="ru" data-version="1.2.7"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.7</div><script>
+<html lang="ru" data-version="2.0.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>NPC — вид сверху</title><style>:root{color-scheme:only light}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#173c2c}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#8da997;font:12px Arial;pointer-events:none}</style></head><body><canvas id="world" aria-label="Вид сверху: один треугольник, два круга и три квадрата гуляют по полю"></canvas><div class="version">v2.0.0</div><script>
 (()=>{
- const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
- const W=1280,H=720,floor=610;
- const player={x:160,y:floor-64,w:40,h:64,vx:0,vy:0,grounded:true,facing:1,walk:0};
- const dummy={x:920,y:floor-64,w:40,h:64,hit:0};
- const mouse={x:400,y:floor-32};
- const bullets=[],sparks=[];let firing=false,cooldown=0,recoil=0,flash=0,flashX=0,flashY=0,flashAngle=0;
- function aimAngle(){return Math.atan2(mouse.y-player.y-player.h/2,mouse.x-player.x-player.w/2);}
- function burst(x,y){for(let i=0;i<7;i++){const a=-Math.random()*Math.PI,v=65+Math.random()*160;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.12+Math.random()*.18});}}
- function shoot(){
-  const a=aimAngle(),dx=Math.cos(a),dy=Math.sin(a),side=dx<0?-1:1;
-  const x=player.x+player.w/2+dx*39-dy*(-3.5*side),y=player.y+player.h/2+dy*39+dx*(-3.5*side);
-  if(y>=floor){burst(x,floor);return;}
-  bullets.push({x,y,dx,dy,life:1.2});recoil=1;flash=.035;flashX=x;flashY=y;flashAngle=a;
- }
- function mouseDown(e){if(e.button===0){moveMouse(e);firing=true;if(cooldown<=0){shoot();cooldown=.18;}}}
- function mouseUp(e){if(e.button===0)firing=false;}
- addEventListener('pointerdown',mouseDown);addEventListener('pointerup',mouseUp);addEventListener('pointercancel',mouseUp);
- const keys=new Set();let jumpQueued=false,raf=0,last=0,accumulator=0;
- function down(e){if(['KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat&&['KeyW','ArrowUp','Space'].includes(e.code))jumpQueued=true;}}
- function up(e){keys.delete(e.code)}
- function blur(){firing=false;keys.clear();jumpQueued=false;last=0;accumulator=0;}
- function moveMouse(e){const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/W,rect.height/H);mouse.x=(e.clientX-rect.left-(rect.width-W*scale)/2)/scale;mouse.y=(e.clientY-rect.top-(rect.height-H*scale)/2)/scale;}
- addEventListener('pointermove',moveMouse);
- addEventListener('keydown',down);addEventListener('keyup',up);addEventListener('blur',blur);
+ const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+ const W=1280,H=720,margin=32;
+ const specs=[['triangle',640,210,'#edc66c'],['circle',310,310,'#83c9d0'],['circle',900,240,'#83c9d0'],['square',420,510,'#b0b7e5'],['square',740,460,'#b0b7e5'],['square',1020,530,'#b0b7e5']];
+ const npcs=specs.map(([type,x,y,color])=>({type,x,y,color,vx:0,vy:0,angle:Math.random()*Math.PI*2,target:Math.random()*Math.PI*2,timer:Math.random()*2,speed:35+Math.random()*25}));
+ let raf=0,last=0;
  function step(dt){
-  dummy.hit=Math.max(0,dummy.hit-dt);
-  cooldown=Math.max(0,cooldown-dt);recoil*=Math.exp(-23*dt);flash=Math.max(0,flash-dt);
-  if(firing&&cooldown<=0){shoot();cooldown=.18;}
-  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i],oldX=b.x,oldY=b.y;b.x+=b.dx*1900*dt;b.y+=b.dy*1900*dt;b.life-=dt;
-   // Segment/rectangle intersection: fast bullets cannot skip through the dummy.
-   let enter=0,exit=1,hit=true;
-   for(const [origin,delta,min,max] of [[oldX,b.x-oldX,dummy.x,dummy.x+dummy.w],[oldY,b.y-oldY,dummy.y,dummy.y+dummy.h]]){
-    if(Math.abs(delta)<1e-9){if(origin<min||origin>max)hit=false;}
-    else{let t0=(min-origin)/delta,t1=(max-origin)/delta;if(t0>t1)[t0,t1]=[t1,t0];enter=Math.max(enter,t0);exit=Math.min(exit,t1);if(enter>exit)hit=false;}
-   }
-   if(hit&&enter<=1&&exit>=0){dummy.hit=.12;burst(oldX+(b.x-oldX)*enter,oldY+(b.y-oldY)*enter);bullets.splice(i,1);continue;}
-   if(b.y>=floor&&b.dy>0){const f=(floor-oldY)/(b.y-oldY);burst(oldX+(b.x-oldX)*f,floor);bullets.splice(i,1);}
-   else if(b.life<=0||b.x < -300||b.x>W+300||b.y < -300)bullets.splice(i,1);
+  for(const n of npcs){
+   n.timer-=dt;
+   if(n.timer<=0){n.target+=(Math.random()-.5)*2.4;n.timer=1+Math.random()*2.5;n.speed=Math.random()<.18?0:35+Math.random()*25;}
+   const aheadX=n.x+Math.cos(n.target)*80,aheadY=n.y+Math.sin(n.target)*80;
+   if(aheadX<margin||aheadX>W-margin||aheadY<margin||aheadY>H-margin){n.target=Math.atan2(H/2-n.y,W/2-n.x)+(Math.random()-.5)*.6;n.speed=45;}
+   const blend=1-Math.exp(-3*dt);
+   n.vx+=(Math.cos(n.target)*n.speed-n.vx)*blend;n.vy+=(Math.sin(n.target)*n.speed-n.vy)*blend;
+   n.x=Math.max(margin,Math.min(W-margin,n.x+n.vx*dt));n.y=Math.max(margin,Math.min(H-margin,n.y+n.vy*dt));
+   if(Math.hypot(n.vx,n.vy)>2){const desired=Math.atan2(n.vy,n.vx);n.angle+=Math.atan2(Math.sin(desired-n.angle),Math.cos(desired-n.angle))*(1-Math.exp(-5*dt));}
   }
-  for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=450*dt;if(p.life<=0)sparks.splice(i,1);}
-
-  const direction=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
-  if(direction)player.facing=direction;
-  const target=direction*360,rate=direction?2400:3000;
-  player.vx+=Math.max(-rate*dt,Math.min(rate*dt,target-player.vx));
-  if(jumpQueued&&player.grounded){player.vy=-690;player.grounded=false;}
-  jumpQueued=false;player.vy+=1900*dt;
-  player.walk+=Math.abs(player.vx)*dt*.045;
-  player.x+=player.vx*dt;player.y+=player.vy*dt;
-  if(player.y+player.h>=floor){player.y=floor-player.h;player.vy=0;player.grounded=true;}
-  if(player.x<0){player.x=0;player.vx=0;}
-  if(player.x+player.w>W){player.x=W-player.w;player.vx=0;}
- }
- function drawCharacter(actor,isDummy){
-  ctx.fillStyle=isDummy&&dummy.hit>0?'#c3e3c5':'#268c3e';
-  ctx.fillRect(actor.x,actor.y,actor.w,actor.h);
+  for(let i=0;i<npcs.length;i++)for(let j=i+1;j<npcs.length;j++){
+   const a=npcs[i],b=npcs[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+   if(d<44){if(d<.001){dx=1;dy=0;d=1;}const push=(44-d)*.5;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push;a.target=Math.atan2(-dy,-dx);b.target=Math.atan2(dy,dx);}
+  }
  }
  function draw(){
-  const ratio=Math.min(devicePixelRatio||1,2);
-  const width=Math.max(1,Math.round(innerWidth*ratio)),height=Math.max(1,Math.round(innerHeight*ratio));
-  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#7797ad';ctx.fillRect(0,0,width,height);
-  const scale=Math.min(width/W,height/H);ctx.setTransform(scale,0,0,scale,(width-W*scale)/2,(height-H*scale)/2);
-  ctx.fillStyle='#000';
-  const left=(width-W*scale)/2,top=(height-H*scale)/2;
-  ctx.fillRect(-left/scale,floor,width/scale,(height-top)/scale-floor);
-  drawCharacter(dummy,true);
-  drawCharacter(player,false);
-  // Simple floating pistol; no arm or character model.
-  const cx=player.x+player.w/2,cy=player.y+player.h/2;
-  const aim=aimAngle(),flip=Math.cos(aim)<0?-1:1;
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(aim);ctx.scale(1,flip);
-  ctx.translate(22-recoil*4,0);
-  // Small, clean pistol silhouette with a subtle steel highlight.
-  ctx.scale(.7,.7);
-  ctx.fillStyle='#26313d';
-  ctx.beginPath();ctx.moveTo(-8,-6);ctx.lineTo(21,-6);ctx.lineTo(21,1);ctx.lineTo(2,1);ctx.lineTo(-1,14);ctx.lineTo(-9,12);ctx.lineTo(-6,1);ctx.lineTo(-8,1);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#687e90';ctx.fillRect(-8,-8,29,6);
-  ctx.fillStyle='#9aafbd';ctx.fillRect(-6,-8,25,1.5);
-  ctx.fillStyle='#17232d';ctx.fillRect(20,-7,3,5);
-  ctx.strokeStyle='#26313d';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(3,1);ctx.lineTo(10,1);ctx.quadraticCurveTo(11,7,2,7);ctx.stroke();
-
-  ctx.restore();
-  ctx.save();ctx.globalCompositeOperation='lighter';
-  function glow(x,y,r,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,221,125,'+alpha+')');g.addColorStop(1,'rgba(255,161,45,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
-  for(const b of bullets){glow(b.x,b.y,10,.18);ctx.strokeStyle='#ffcc67';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x-b.dx*15,b.y-b.dy*15);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.strokeStyle='#fff6ce';ctx.lineWidth=1.8;ctx.stroke();}
-  if(flash>0){const f=flash/.035;glow(flashX,flashY,24,.28*f);ctx.save();ctx.translate(flashX,flashY);ctx.rotate(flashAngle);ctx.scale(.55,.55);ctx.globalAlpha=f;ctx.fillStyle='#ffd570';ctx.beginPath();ctx.moveTo(-3,-3);ctx.lineTo(12,-8);ctx.lineTo(8,-3);ctx.lineTo(26,0);ctx.lineTo(8,4);ctx.lineTo(8,7);ctx.lineTo(-3,3);ctx.closePath();ctx.fill();ctx.fillStyle='#fffbe0';ctx.fillRect(-2,-2,14,4);ctx.restore();}
-  for(const p of sparks){ctx.globalAlpha=Math.min(1,p.life*7);glow(p.x,p.y,6,.18);ctx.fillStyle='#ffdc8a';ctx.fillRect(p.x-1.2,p.y-1.2,2.4,2.4);}
-  ctx.restore();
+  const ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(innerWidth*ratio)),h=Math.max(1,Math.round(innerHeight*ratio));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#173c2c';ctx.fillRect(0,0,w,h);
+  const s=Math.min(w/W,h/H);ctx.setTransform(s,0,0,s,(w-W*s)/2,(h-H*s)/2);
+  for(const n of npcs){ctx.save();ctx.translate(n.x,n.y);ctx.rotate(n.angle);ctx.fillStyle=n.color;ctx.beginPath();
+   if(n.type==='triangle'){ctx.moveTo(25,0);ctx.lineTo(-18,21);ctx.lineTo(-18,-21);ctx.closePath();}
+   else if(n.type==='circle')ctx.arc(0,0,21,0,Math.PI*2);
+   else ctx.rect(-20,-20,40,40);
+   ctx.fill();ctx.restore();
+  }
  }
- function frame(now){if(!last)last=now;accumulator+=Math.min((now-last)/1000,.05);last=now;
-  while(accumulator>=1/120){step(1/120);accumulator-=1/120;}draw();raf=requestAnimationFrame(frame);}
+ function frame(now){if(!last)last=now;const dt=Math.min((now-last)/1000,.04);last=now;step(dt);draw();raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>{cancelAnimationFrame(raf);removeEventListener('pointerdown',mouseDown);removeEventListener('pointerup',mouseUp);removeEventListener('pointercancel',mouseUp);removeEventListener('pointermove',moveMouse);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);};
+ window.__gameCleanup=()=>cancelAnimationFrame(raf);
 })();
-</script><script>
+</script>
+<script>
 (()=>{
  if(window.__updateTimer)clearInterval(window.__updateTimer);
  let busy=false;
