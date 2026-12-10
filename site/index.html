@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-version="1.2.6"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.6</div><script>
+<html lang="ru" data-version="1.2.7"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.7</div><script>
 (()=>{
  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
  const W=1280,H=720,floor=610;
@@ -55,39 +55,8 @@
   if(player.x+player.w>W){player.x=W-player.w;player.vx=0;}
  }
  function drawCharacter(actor,isDummy){
-  const moving=!isDummy&&Math.abs(player.vx)>8;
-  const stride=moving?Math.sin(player.walk)*4:0;
-  const airborne=!isDummy&&!player.grounded;
-  const facing=isDummy?1:(Math.cos(aimAngle())<0?-1:1);
-  const hit=isDummy&&dummy.hit>0;
-  const armor=hit?'#e0fff0':'#45766b',dark=hit?'#93c3b5':'#233b3c',edge=hit?'#c3ffe4':'#719e8c';
-  ctx.save();ctx.translate(actor.x+actor.w/2,actor.y);ctx.scale(facing,1);
-  function plate(x,y,w,h,fill,cut=2){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(x+cut,y);ctx.lineTo(x+w-cut,y);ctx.lineTo(x+w,y+cut);ctx.lineTo(x+w,y+h-cut);ctx.lineTo(x+w-cut,y+h);ctx.lineTo(x+cut,y+h);ctx.lineTo(x,y+h-cut);ctx.lineTo(x,y+cut);ctx.closePath();ctx.fill();}
-  // Side-on silhouette: one near leg and an offset far leg.
-  for(const [near,offset] of [[false,-stride],[true,stride]]){
-   const lx=(near?-3:-8)+offset, lift=airborne?(near?5:8):Math.max(0,-offset);
-   plate(lx,41,10,12,near?armor:dark);ctx.fillStyle='#142a2c';ctx.fillRect(lx+2,50-lift*.2,6,6);
-   plate(lx,53-lift,10,8,near?armor:dark);plate(lx-1,59-lift,16,5,'#1b2a2e',1);
-   ctx.fillStyle=edge;ctx.fillRect(lx+1,54-lift,7,1);
-  }
-  plate(-10,37,20,9,dark);
-  // Compact torso without a backpack.
-  plate(-10,22,23,19,armor,3);plate(8,25,7,11,edge,2);
-  ctx.fillStyle=dark;ctx.fillRect(11,29,3,5);
-  ctx.fillStyle='#233438';ctx.fillRect(-3,18,8,6);
-  // Helmet seen from the side; visor exists only at the forward edge.
-  plate(-12,2,25,19,armor,4);
-  plate(8,7,8,9,dark,2);
-  ctx.fillStyle='#59e6dc';ctx.fillRect(11,9,4,4);
-  ctx.fillStyle='#b6fff0';ctx.fillRect(13,9,2,2);
-  ctx.fillStyle=edge;ctx.fillRect(-7,3,15,2);
-  ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-5,12,5,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=edge;ctx.beginPath();ctx.arc(-5,12,2.5,0,Math.PI*2);ctx.fill();
-  // Near shoulder joint instead of a frontal chest core.
-  ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-2,28,7,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=edge;ctx.beginPath();ctx.arc(-2,28,4,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#62ebcf';ctx.fillRect(-4,27,4,2);
-  ctx.restore();
+  ctx.fillStyle=isDummy&&dummy.hit>0?'#c3e3c5':'#268c3e';
+  ctx.fillRect(actor.x,actor.y,actor.w,actor.h);
  }
  function draw(){
   const ratio=Math.min(devicePixelRatio||1,2);
@@ -100,18 +69,10 @@
   ctx.fillRect(-left/scale,floor,width/scale,(height-top)/scale-floor);
   drawCharacter(dummy,true);
   drawCharacter(player,false);
-  // Arm and pistol share one aiming transform; the hand grips the handle.
+  // Simple floating pistol; no arm or character model.
   const cx=player.x+player.w/2,cy=player.y+player.h/2;
   const aim=aimAngle(),flip=Math.cos(aim)<0?-1:1;
   ctx.save();ctx.translate(cx,cy);ctx.rotate(aim);ctx.scale(1,flip);
-  const gripX=19-recoil*4,gripY=6;
-  ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle='#233b3c';ctx.lineWidth=9;
-  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(8,7);ctx.lineTo(gripX,gripY);ctx.stroke();
-  ctx.strokeStyle='#45766b';ctx.lineWidth=6;
-  ctx.beginPath();ctx.moveTo(1,-1);ctx.lineTo(8,6);ctx.lineTo(gripX,gripY-1);ctx.stroke();
-  ctx.fillStyle='#719e8c';ctx.beginPath();ctx.arc(8,7,4,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#233b3c';ctx.beginPath();ctx.arc(8,7,1.7,0,Math.PI*2);ctx.fill();
   ctx.translate(22-recoil*4,0);
   // Small, clean pistol silhouette with a subtle steel highlight.
   ctx.scale(.7,.7);
@@ -122,9 +83,7 @@
   ctx.fillStyle='#17232d';ctx.fillRect(20,-7,3,5);
   ctx.strokeStyle='#26313d';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(3,1);ctx.lineTo(10,1);ctx.quadraticCurveTo(11,7,2,7);ctx.stroke();
-  // Fingers over the pistol grip, not the barrel.
-  ctx.fillStyle='#719e8c';ctx.fillRect(-7,5,7,6);
-  ctx.fillStyle='#324f49';ctx.fillRect(-7,9,7,2);
+
   ctx.restore();
   ctx.save();ctx.globalCompositeOperation='lighter';
   function glow(x,y,r,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,221,125,'+alpha+')');g.addColorStop(1,'rgba(255,161,45,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
