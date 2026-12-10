@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.4.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.5.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -39,9 +39,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  const enamel=new THREE.MeshStandardMaterial({color:'#e5e7e8',roughness:.35,metalness:.18});
  const glass=new THREE.MeshStandardMaterial({color:'#101a22',roughness:.18,metalness:.35});
  const steel=new THREE.MeshStandardMaterial({color:'#aab4ba',roughness:.28,metalness:.8});
- box(1.1,1.04,.85,enamel,-3.9,.57,-4.37,true);
+ // Hollow cooker shell, with the same solid outer collision footprint.
+ obstacles.push({x:-3.9,z:-4.37,hw:.55,hd:.425});
+ box(.075,1.04,.85,enamel,-4.4125,.57,-4.37);box(.075,1.04,.85,enamel,-3.3875,.57,-4.37);
+ box(.95,1.04,.06,enamel,-3.9,.57,-4.765);
+ box(.95,.10,.79,enamel,-3.9,.10,-4.34);box(.95,.12,.79,enamel,-3.9,1.03,-4.34);
+ const ovenLining=new THREE.MeshStandardMaterial({color:'#3a3d40',roughness:.65,metalness:.35});
+ box(.88,.76,.025,ovenLining,-3.9,.55,-4.715);
+ box(.025,.76,.70,ovenLining,-4.347,.55,-4.35);box(.025,.76,.70,ovenLining,-3.453,.55,-4.35);
+ box(.88,.025,.70,ovenLining,-3.9,.18,-4.35);box(.88,.025,.70,ovenLining,-3.9,.925,-4.35);
  box(1.14,.055,.9,glass,-3.9,1.115,-4.37);
- box(.87,.65,.025,glass,-3.9,.55,-3.935);
+ // Door frame surrounds an actual transparent pane, not a solid body.
+ box(.94,.07,.055,iron,-3.9,.895,-3.935);box(.94,.07,.055,iron,-3.9,.205,-3.935);
+ box(.075,.62,.055,iron,-4.3325,.55,-3.935);box(.075,.62,.055,iron,-3.4675,.55,-3.935);
+ const ovenGlass=new THREE.MeshPhysicalMaterial({color:'#a1b3b8',transparent:true,opacity:.18,roughness:.1,metalness:0,depthWrite:false,side:THREE.DoubleSide});
+ const pane=box(.79,.62,.012,ovenGlass,-3.9,.55,-3.905);pane.renderOrder=5;
+ // Wire rack and an empty baking tray behind the window.
+ for(let i=0;i<11;i++)box(.009,.012,.59,steel,-4.27+i*.074,.51,-4.35);
+ for(const z of [-4.64,-4.06])box(.79,.018,.014,steel,-3.9,.51,z);
+ box(.71,.025,.51,iron,-3.9,.315,-4.35);
+ for(const x of [-4.255,-3.545])box(.018,.045,.51,iron,x,.34,-4.35);
+ for(const z of [-4.605,-4.095])box(.71,.045,.018,iron,-3.9,.34,z);
+ const ovenBulb=new THREE.MeshStandardMaterial({color:'#ffe3ac',emissive:'#ffbf66',emissiveIntensity:1.2});
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.028,12,8),ovenBulb);bulb.position.set(-3.49,.82,-4.50);scene.add(bulb);
+ const insideLight=new THREE.PointLight(0xffd399,.7,1.5,2);insideLight.position.set(-3.64,.79,-4.38);scene.add(insideLight);
  box(.91,.035,.045,steel,-3.9,.91,-3.90);
  box(.90,.045,.045,steel,-3.9,.89,-3.855);
  box(1.04,.07,.03,iron,-3.9,.11,-3.93);
