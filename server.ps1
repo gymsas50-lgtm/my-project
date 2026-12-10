@@ -10,15 +10,14 @@ $worker = Start-Job -ArgumentList $site -ScriptBlock {
  while ($true) {
   try {
    $nonce = [guid]::NewGuid().ToString('N')
-   $v = Invoke-RestMethod -Uri ($remoteBase + 'version.json?t=' + $nonce) -TimeoutSec 5 -Headers @{'Cache-Control'='no-cache'}
+   $temporary = Join-Path $site 'download.tmp'
+   Invoke-WebRequest -UseBasicParsing -Uri ($remoteBase + 'index.html?t=' + $nonce) -OutFile $temporary -TimeoutSec 5 -Headers @{'Cache-Control'='no-cache'}
+   $html = [IO.File]::ReadAllText($temporary)
+   $match = [regex]::Match($html, 'data-version="([^"]+)"')
+   if (-not $match.Success) { throw 'Missing page version' }
+   $v = @{version=$match.Groups[1].Value}
    $local = try { (Get-Content (Join-Path $site 'version.json') -Raw | ConvertFrom-Json).version } catch { 'unknown' }
-   if (-not $v.version) { throw 'Invalid version response' }
    if ($v.version -ne $local) {
-    $temporary = Join-Path $site 'download.tmp'
-    Invoke-WebRequest -UseBasicParsing -Uri ($remoteBase + 'index.html?t=' + $nonce) -OutFile $temporary -TimeoutSec 10 -Headers @{'Cache-Control'='no-cache'}
-    $html = [IO.File]::ReadAllText($temporary)
-    $marker = 'data-version="' + $v.version + '"'
-    if (-not $html.Contains($marker)) { throw 'Page/version mismatch; retrying' }
     Move-Item $temporary (Join-Path $site 'index.html') -Force
     [IO.File]::WriteAllText((Join-Path $site 'version.json'), ($v | ConvertTo-Json -Compress), $utf8)
     Write-Output ('Updated: ' + $v.version)
