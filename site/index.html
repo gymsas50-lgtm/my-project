@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-version="1.2.4"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.4</div><script>
+<html lang="ru" data-version="1.2.5"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Платформер</title><style>:root{color-scheme:only light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7797ad}canvas{display:block;width:100%;height:100%}.version{position:fixed;left:14px;bottom:12px;color:#80959f;font:12px Arial;pointer-events:none}</style></head><body><canvas id="game" aria-label="Платформер: A/D — ходьба, пробел — прыжок"></canvas><div class="version">v1.2.5</div><script>
 (()=>{
  const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
  const W=1280,H=720,floor=610;
@@ -83,17 +83,6 @@
   ctx.fillStyle=edge;ctx.fillRect(-7,3,15,2);
   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-5,12,5,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=edge;ctx.beginPath();ctx.arc(-5,12,2.5,0,Math.PI*2);ctx.fill();
-  // Articulated robot arm: shoulder, elbow and wrist point toward the pistol.
-  ctx.save();ctx.translate(-2,28);
-  const armAim=isDummy?0:Math.atan2(mouse.y-(actor.y+28),Math.abs(mouse.x-(actor.x+actor.w/2)));
-  ctx.rotate(armAim);
-  ctx.fillStyle=dark;ctx.fillRect(0,-4,15,8);
-  ctx.fillStyle=armor;ctx.fillRect(2,-4,10,6);
-  ctx.fillStyle=edge;ctx.beginPath();ctx.arc(14,0,4,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=armor;ctx.fillRect(14,-3,16,6);
-  ctx.fillStyle=edge;ctx.fillRect(16,-3,12,1.5);
-  ctx.fillStyle=dark;ctx.fillRect(28,-4,6,8);
-  ctx.restore();
   // Near shoulder joint instead of a frontal chest core.
   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(-2,28,7,0,Math.PI*2);ctx.fill();
   ctx.fillStyle=edge;ctx.beginPath();ctx.arc(-2,28,4,0,Math.PI*2);ctx.fill();
@@ -111,11 +100,19 @@
   ctx.fillRect(-left/scale,floor,width/scale,(height-top)/scale-floor);
   drawCharacter(dummy,true);
   drawCharacter(player,false);
-  // Pistol orbits the player and aims directly at the pointer.
+  // Arm and pistol share one aiming transform; the hand grips the handle.
   const cx=player.x+player.w/2,cy=player.y+player.h/2;
-  const aim=Math.atan2(mouse.y-cy,mouse.x-cx);
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(aim);ctx.translate(32-recoil*6,0);ctx.rotate(-recoil*.12*(Math.cos(aim)<0?-1:1));
-  if(Math.cos(aim)<0)ctx.scale(1,-1);
+  const aim=aimAngle(),flip=Math.cos(aim)<0?-1:1;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(aim);ctx.scale(1,flip);
+  const gripX=29-recoil*6,gripY=6;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='#233b3c';ctx.lineWidth=9;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(13,8);ctx.lineTo(gripX,gripY);ctx.stroke();
+  ctx.strokeStyle='#45766b';ctx.lineWidth=6;
+  ctx.beginPath();ctx.moveTo(1,-1);ctx.lineTo(13,7);ctx.lineTo(gripX,gripY-1);ctx.stroke();
+  ctx.fillStyle='#719e8c';ctx.beginPath();ctx.arc(13,8,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#233b3c';ctx.beginPath();ctx.arc(13,8,1.7,0,Math.PI*2);ctx.fill();
+  ctx.translate(32-recoil*6,0);
   // Small, clean pistol silhouette with a subtle steel highlight.
   ctx.scale(.7,.7);
   ctx.fillStyle='#26313d';
@@ -125,6 +122,9 @@
   ctx.fillStyle='#17232d';ctx.fillRect(20,-7,3,5);
   ctx.strokeStyle='#26313d';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(3,1);ctx.lineTo(10,1);ctx.quadraticCurveTo(11,7,2,7);ctx.stroke();
+  // Fingers over the pistol grip, not the barrel.
+  ctx.fillStyle='#719e8c';ctx.fillRect(-7,5,7,6);
+  ctx.fillStyle='#324f49';ctx.fillRect(-7,9,7,2);
   ctx.restore();
   ctx.save();ctx.globalCompositeOperation='lighter';
   function glow(x,y,r,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,221,125,'+alpha+')');g.addColorStop(1,'rgba(255,161,45,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
