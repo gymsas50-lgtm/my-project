@@ -1,41 +1,48 @@
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $site = Join-Path $PSScriptRoot 'site'
-$remoteBase = 'https://raw.githubusercontent.com/gymsas50-lgtm/my-project/main/site/'
-$script:lastCheck = Get-Date
-function Version { try { (Get-Content (Join-Path $site 'version.json') -Raw | ConvertFrom-Json).version } catch { 'unknown' } }
-function Update-Site {
-    $script:lastCheck = Get-Date
-    try {
-        $v = Invoke-RestMethod ($remoteBase + 'version.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -TimeoutSec 5
-        if ($v.version -and $v.version -ne (Version)) {
-            $html = Invoke-WebRequest -UseBasicParsing ($remoteBase + 'index.html?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -TimeoutSec 10
-            if ($html.StatusCode -ne 200 -or -not $html.Content) { throw 'Invalid page' }
-            $utf8 = New-Object Text.UTF8Encoding($false)
-            [IO.File]::WriteAllText((Join-Path $site 'index.html.tmp'), $html.Content, $utf8)
-            Move-Item (Join-Path $site 'index.html.tmp') (Join-Path $site 'index.html') -Force
-            [IO.File]::WriteAllText((Join-Path $site 'version.json'), ($v | ConvertTo-Json -Compress), $utf8)
-            Write-Host ('Updated: ' + $v.version) -ForegroundColor Green
-        }
-    } catch { Write-Host ('Update unavailable: ' + $_.Exception.Message) -ForegroundColor Yellow }
-    $script:lastCheck = Get-Date
+$worker = Start-Job -ArgumentList $site -ScriptBlock {
+ param($site)
+ $ErrorActionPreference = 'Stop'
+ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+ $remoteBase = 'https://raw.githubusercontent.com/gymsas50-lgtm/my-project/main/site/'
+ $utf8 = New-Object Text.UTF8Encoding($false)
+ while ($true) {
+  try {
+   $nonce = [guid]::NewGuid().ToString('N')
+   $v = Invoke-RestMethod -Uri ($remoteBase + 'version.json?t=' + $nonce) -TimeoutSec 5 -Headers @{'Cache-Control'='no-cache'}
+   $local = try { (Get-Content (Join-Path $site 'version.json') -Raw | ConvertFrom-Json).version } catch { 'unknown' }
+   if (-not $v.version) { throw 'Invalid version response' }
+   if ($v.version -ne $local) {
+    $temporary = Join-Path $site 'download.tmp'
+    Invoke-WebRequest -UseBasicParsing -Uri ($remoteBase + 'index.html?t=' + $nonce) -OutFile $temporary -TimeoutSec 10 -Headers @{'Cache-Control'='no-cache'}
+    $html = [IO.File]::ReadAllText($temporary)
+    $marker = 'data-version="' + $v.version + '"'
+    if (-not $html.Contains($marker)) { throw 'Page/version mismatch; retrying' }
+    Move-Item $temporary (Join-Path $site 'index.html') -Force
+    [IO.File]::WriteAllText((Join-Path $site 'version.json'), ($v | ConvertTo-Json -Compress), $utf8)
+    Write-Output ('Updated: ' + $v.version)
+   }
+   Write-Output ((Get-Date -Format 'HH:mm:ss') + ' GitHub OK | version ' + $v.version)
+  } catch { Write-Output ((Get-Date -Format 'HH:mm:ss') + ' Update error: ' + $_.Exception.Message) }
+  Start-Sleep -Seconds 2
+ }
 }
+function Version { try { (Get-Content (Join-Path $site 'version.json') -Raw | ConvertFrom-Json).version } catch { 'unknown' } }
 $listener = $null
 foreach ($port in 8765..8774) {
     try { $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port); $listener.Start(); break }
     catch { $listener = $null }
 }
-if (-not $listener) { throw 'Ports 8765-8774 are busy.' }
+if (-not $listener) { Stop-Job $worker; Remove-Job $worker; throw 'Ports 8765-8774 are busy.' }
 $url = 'http://localhost:' + $port + '/'
 Write-Host ('MY PROJECT: ' + $url) -ForegroundColor Green
 Write-Host 'Keep this window open. GitHub check interval: 2 seconds.'
 Start-Process $url
 try {
     while ($true) {
-        if (-not $listener.Pending()) {
-            if (((Get-Date) - $script:lastCheck).TotalSeconds -ge 2) { Update-Site }
-            Start-Sleep -Milliseconds 30; continue
-        }
+        Receive-Job $worker | ForEach-Object { Write-Host $_ }
+        if (-not $listener.Pending()) { Start-Sleep -Milliseconds 30; continue }
         $client = $listener.AcceptTcpClient()
         try {
             $client.ReceiveTimeout = 10000; $client.SendTimeout = 10000
@@ -60,4 +67,4 @@ try {
         }
         finally { $client.Close() }
     }
-} finally { $listener.Stop() }
+} finally { $listener.Stop(); Stop-Job $worker; Remove-Job $worker }
