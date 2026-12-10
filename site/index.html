@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.9.0"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact[hidden]{display:none}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact" hidden></div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.9.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Бродилка</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cbd5dd;font-family:Arial}#scene,canvas{width:100%;height:100%;display:block}#prompt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;background:#1c232bce;color:#fff;border-radius:5px;text-align:center;cursor:pointer;font-size:14px;line-height:1.8}#prompt[hidden]{display:none}#crosshair{position:fixed;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);background:#ffffff;border-radius:50%;box-shadow:none;pointer-events:none}#interact{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);font:14px Arial;color:white;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}#interact{opacity:0;transition:opacity .2s ease;letter-spacing:.5px}#interact.show{opacity:1}</style></head><body><div id="scene"></div><div id="crosshair"></div><div id="interact">Scissors — Level 1</div><div id="prompt">Нажми, чтобы ходить<br>WASD / ЦФЫВ · Мышь — обзор</div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -13196,11 +13196,28 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  function dropScissors(){if(!scissorsHeld)return;
   camera.updateMatrixWorld();scene.attach(scissors);
   const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+  // Sweep from the camera to the held object, leaving room for its full extent.
+  const start=camera.position.clone(),desired=scissors.position.clone();
+  desired.x=THREE.MathUtils.clamp(desired.x,-5.63,5.63);desired.z=THREE.MathUtils.clamp(desired.z,-4.63,4.63);desired.y=THREE.MathUtils.clamp(desired.y,.27,2.92);
+  const delta=desired.clone().sub(start),length=delta.length();
+  if(length>.001){const unit=delta.clone().normalize(),end=desired.clone().addScaledVector(unit,.25),hit=new CANNON.RaycastResult();
+   if(physics.raycastClosest(new CANNON.Vec3(start.x,start.y,start.z),new CANNON.Vec3(end.x,end.y,end.z),{skipBackfaces:true},hit)){
+    desired.copy(start).addScaledVector(unit,Math.max(0,Math.min(length,hit.distance-.26)));
+   }
+  }
+  scissors.position.copy(desired);
   scissorsBody.position.set(scissors.position.x,scissors.position.y,scissors.position.z);scissorsBody.quaternion.set(scissors.quaternion.x,scissors.quaternion.y,scissors.quaternion.z,scissors.quaternion.w);
   scissorsBody.velocity.set(direction.x*2.4+vx,Math.max(-1,direction.y*2.4)+.8,direction.z*2.4+vz);
   scissorsBody.angularVelocity.set(3.2,-1.4,2.1);scissorsBody.force.set(0,0,0);scissorsBody.torque.set(0,0,0);scissorsBody.wakeUp();physics.addBody(scissorsBody);bodyInWorld=true;scissorsHeld=false;scissorsFalling=true;
  }
- function updateScissors(dt){if(!bodyInWorld)return;physics.step(1/120,dt,8);scissors.position.copy(scissorsBody.position);scissors.quaternion.copy(scissorsBody.quaternion);scissorsFalling=scissorsBody.sleepState!==CANNON.Body.SLEEPING;}
+ function updateScissors(dt){if(!bodyInWorld)return;physics.step(1/120,dt,8);
+  // Conservative room bounds also protect against rare high-speed tunnelling.
+  for(const [axis,lo,hi] of [['x',-5.65,5.65],['z',-4.65,4.65],['y',.25,2.93]]){
+   if(axis==='y'&&scissorsBody.position.y<lo)continue;
+   if(scissorsBody.position[axis]<lo){scissorsBody.position[axis]=lo;scissorsBody.velocity[axis]=Math.abs(scissorsBody.velocity[axis])*.13;scissorsBody.aabbNeedsUpdate=true;}
+   if(scissorsBody.position[axis]>hi){scissorsBody.position[axis]=hi;scissorsBody.velocity[axis]=-Math.abs(scissorsBody.velocity[axis])*.13;scissorsBody.aabbNeedsUpdate=true;}
+  }
+  scissors.position.copy(scissorsBody.position);scissors.quaternion.copy(scissorsBody.quaternion);scissorsFalling=scissorsBody.sleepState!==CANNON.Body.SLEEPING;}
  // Screen-space silhouette outline, equivalent to an occluded, fill-free Highlight.
  const maskTarget=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
  const maskWhite=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -13249,7 +13266,7 @@ window.CANNON={AABB, ArrayCollisionMatrix, BODY_SLEEP_STATES, BODY_TYPES, Body, 
  vx+=((r*Math.cos(yaw)-f*Math.sin(yaw))*speed-vx)*blend;vz+=((-f*Math.cos(yaw)-r*Math.sin(yaw))*speed-vz)*blend;
  const nx=THREE.MathUtils.clamp(camera.position.x+vx*dt,-5.63,5.63),nz=THREE.MathUtils.clamp(camera.position.z+vz*dt,-4.63,4.63);
  if(!blocked(nx,camera.position.z))camera.position.x=nx;
- if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);updateScissors(dt);hint.hidden=true;hovered=active?getHovered():null;renderScene(!!hovered);raf=requestAnimationFrame(frame);}
+ if(!blocked(camera.position.x,nz))camera.position.z=nz;camera.rotation.set(pitch,yaw,0);updateScissors(dt);hovered=active?getHovered():null;hint.classList.toggle('show',hovered==='scissors');renderScene(!!hovered);raf=requestAnimationFrame(frame);}
  raf=requestAnimationFrame(frame);
  window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();renderer.domElement.removeEventListener('click',begin);prompt.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});maskTarget.dispose();maskWhite.dispose();maskBlack.dispose();maskHidden.dispose();outlineMaterial.dispose();outlineQuad.geometry.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();};
 })();
