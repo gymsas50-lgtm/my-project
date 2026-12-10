@@ -5,13 +5,24 @@ $worker = Start-Job -ArgumentList $site -ScriptBlock {
  param($site)
  $ErrorActionPreference = 'Stop'
  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
- $remoteBase = 'https://raw.githubusercontent.com/gymsas50-lgtm/my-project/main/site/'
+  $script:lastCommit = ''
  $utf8 = New-Object Text.UTF8Encoding($false)
  while ($true) {
   try {
    $nonce = [guid]::NewGuid().ToString('N')
+   $refs = Join-Path $site 'refs.tmp'
+   Invoke-WebRequest -UseBasicParsing -Uri ('https://github.com/gymsas50-lgtm/my-project.git/info/refs?service=git-upload-pack&t=' + $nonce) -OutFile $refs -TimeoutSec 5 -Headers @{'Cache-Control'='no-cache'}
+   $advertisement = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($refs))
+   $head = [regex]::Match($advertisement, '([0-9a-f]{40}) refs/heads/main')
+   if (-not $head.Success) { throw 'Cannot read main commit' }
+   $commit = $head.Groups[1].Value
+   if ($commit -eq $script:lastCommit) {
+    Write-Output ((Get-Date -Format 'HH:mm:ss') + ' GitHub OK | commit ' + $commit.Substring(0,7))
+    Start-Sleep -Seconds 2
+    continue
+   }
    $temporary = Join-Path $site 'download.tmp'
-   Invoke-WebRequest -UseBasicParsing -Uri ($remoteBase + 'index.html?t=' + $nonce) -OutFile $temporary -TimeoutSec 5 -Headers @{'Cache-Control'='no-cache'}
+   Invoke-WebRequest -UseBasicParsing -Uri ('https://raw.githubusercontent.com/gymsas50-lgtm/my-project/' + $commit + '/site/index.html') -OutFile $temporary -TimeoutSec 10
    $html = [IO.File]::ReadAllText($temporary)
    $match = [regex]::Match($html, 'data-version="([^"]+)"')
    if (-not $match.Success) { throw 'Missing page version' }
@@ -22,6 +33,7 @@ $worker = Start-Job -ArgumentList $site -ScriptBlock {
     [IO.File]::WriteAllText((Join-Path $site 'version.json'), ($v | ConvertTo-Json -Compress), $utf8)
     Write-Output ('Updated: ' + $v.version)
    }
+   $script:lastCommit = $commit
    Write-Output ((Get-Date -Format 'HH:mm:ss') + ' GitHub OK | version ' + $v.version)
   } catch { Write-Output ((Get-Date -Format 'HH:mm:ss') + ' Update error: ' + $_.Exception.Message) }
   Start-Sleep -Seconds 2
