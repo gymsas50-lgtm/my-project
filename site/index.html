@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru" data-version="3.0.1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Металлоискатель — 3D</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c4dce5;font-family:Arial,sans-serif}#scene,canvas{width:100%;height:100%;display:block}#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#18251c50;cursor:pointer}.panel{padding:32px 40px;background:#17251ee8;color:#edf2e6;border:1px solid #ffffff30;border-radius:10px;text-align:center}.panel strong{display:block;font-size:25px;margin-bottom:16px}.panel p{font-size:14px;line-height:1.8;color:#c3cebf;margin:8px 0}.version{position:fixed;bottom:12px;left:14px;color:#fff9;font:12px Arial;pointer-events:none}</style></head><body><div id="scene"></div><div class="version">v3.0.1</div><div id="start"><div class="panel"><strong>Прогулка с металлоискателем</strong><p>Нажми, чтобы начать</p><p>WASD / ЦФЫВ — ходьба · Мышь — обзор<br>Shift — быстрее · Esc — освободить курсор</p></div></div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
+<!doctype html><html lang="ru" data-version="3.0.2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>Металлоискатель — 3D</title><style>*{box-sizing:border-box;user-select:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c4dce5;font-family:Arial,sans-serif}#scene,canvas{width:100%;height:100%;display:block}#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#18251c50;cursor:pointer}.panel{padding:32px 40px;background:#17251ee8;color:#edf2e6;border:1px solid #ffffff30;border-radius:10px;text-align:center}.panel strong{display:block;font-size:25px;margin-bottom:16px}.panel p{font-size:14px;line-height:1.8;color:#c3cebf;margin:8px 0}.version{position:fixed;bottom:12px;left:14px;color:#fff9;font:12px Arial;pointer-events:none}</style></head><body><div id="scene"></div><div class="version">v3.0.2</div><div id="start"><div class="panel"><strong>Прогулка с металлоискателем</strong><p>Нажми, чтобы начать</p><p>WASD / ЦФЫВ — ходьба · Мышь — обзор<br>Shift — быстрее · Esc — освободить курсор</p></div></div><script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -27,9 +27,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  const viewScene=new THREE.Scene();viewScene.add(new THREE.HemisphereLight(0xe9f5ff,0x4c5847,2.6));const lamp=new THREE.DirectionalLight(0xffefd8,2.4);lamp.position.set(-3,5,2);viewScene.add(lamp);
  const viewCamera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.02,12);
  const detector=new THREE.Group();viewScene.add(detector);
- const black=new THREE.MeshStandardMaterial({color:'#222a30',roughness:.55,metalness:.3});
- const metal=new THREE.MeshStandardMaterial({color:'#737f86',roughness:.35,metalness:.8});
- const orange=new THREE.MeshStandardMaterial({color:'#db6f2e',roughness:.5,metalness:.2});
+ // Level-one salvage detector: chipped paint, corrosion and makeshift repairs.
+ function wornTexture(base,rust){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
+  for(let i=0;i<1800;i++){const x=rnd()*256,y=rnd()*256,r=.4+rnd()*(rust?7:2.5);g.globalAlpha=.15+rnd()*.5;g.fillStyle=(rust?['#743e23','#9b542c','#bb7540','#513b2c']:['#5b6056','#222a28','#77796b','#3c423b'])[i%4];g.beginPath();g.ellipse(x,y,r,r*(.3+rnd()),rnd()*3,0,Math.PI*2);g.fill();}
+  g.globalAlpha=.45;g.strokeStyle='#aaa58a';g.lineWidth=.6;for(let i=0;i<65;i++){const x=rnd()*256,y=rnd()*256;g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*16-8,y+rnd()*3);g.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+ }
+ const wornTextures=[wornTexture('#343b32',false),wornTexture('#625c46',true),wornTexture('#8e7441',true)];
+ const black=new THREE.MeshStandardMaterial({map:wornTextures[0],color:'#a9aa91',roughness:.94,metalness:.12});
+ const metal=new THREE.MeshStandardMaterial({map:wornTextures[1],roughness:.96,metalness:.3});
+ const orange=new THREE.MeshStandardMaterial({map:wornTextures[2],color:'#b4a178',roughness:.95,metalness:.08});
  function block(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;}
  function rod(a,b,r,mat,parent=detector){const delta=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),14),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());parent.add(m);return m;}
  // Compact S-shaft with a raised grip and adjustable lower tube.
@@ -46,11 +54,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
  block(panel,.245,.15,.065,black,0,0,0);
  block(panel,.012,.13,.073,orange,-.12,0,0);block(panel,.012,.13,.073,orange,.12,0,0);
  block(panel,.192,.086,.008,metal,0,.017,.036);
- const lcd=new THREE.MeshStandardMaterial({color:'#b6d4ba',emissive:'#536e58',emissiveIntensity:.25,roughness:.4});block(panel,.177,.073,.009,lcd,0,.018,.042);
+ const lcd=new THREE.MeshStandardMaterial({color:'#7c8c62',emissive:'#24301c',emissiveIntensity:.08,roughness:.8});block(panel,.177,.073,.009,lcd,0,.018,.042);
  const ink=new THREE.MeshBasicMaterial({color:'#314b3d'});
  // Simple readout bars, integrated into the screen.
- for(let i=0;i<6;i++)block(panel,.011,.009+i*.005,.002,ink,-.063+i*.021,.003+i*.002,.048);
+ for(let i=0;i<3;i++)block(panel,.011,.009+i*.005,.002,ink,-.063+i*.021,.003+i*.002,.048);
  for(let i=0;i<3;i++){const button=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.008,14),i===1?orange:black);button.rotation.x=Math.PI/2;button.position.set(-.058+i*.058,-.051,.037);panel.add(button);}
+ // Cracked display glass and a scratched level-one ID plate.
+ const crackMaterial=new THREE.LineBasicMaterial({color:'#283329',transparent:true,opacity:.85});
+ for(const points of [[[.015,.053,.049],[.002,.026,.049],[.026,.012,.049],[.014,-.016,.049]],[[.002,.026,.049],[-.019,.018,.049],[-.034,-.007,.049]]]){
+  const geometry=new THREE.BufferGeometry().setFromPoints(points.map(v=>new THREE.Vector3(...v)));panel.add(new THREE.Line(geometry,crackMaterial));
+ }
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=64;const labelCtx=labelCanvas.getContext('2d');labelCtx.fillStyle='#7c775c';labelCtx.fillRect(0,0,256,64);labelCtx.fillStyle='#292e26';labelCtx.font='bold 28px monospace';labelCtx.fillText('MK-I / LV.1',10,43);for(let i=0;i<70;i++){labelCtx.fillStyle='#514e3b';labelCtx.fillRect(rnd()*256,rnd()*64,rnd()*15,1);}
+ const labelTexture=new THREE.CanvasTexture(labelCanvas);labelTexture.colorSpace=THREE.SRGBColorSpace;
+ block(panel,.13,.025,.002,new THREE.MeshStandardMaterial({map:labelTexture,roughness:1}),0,-.019,.049);
+ // Uneven black electrical tape holds the shaft and grip together.
+ const tape=new THREE.MeshStandardMaterial({color:'#181d1b',roughness:1});
+ for(let i=0;i<5;i++)rod(new THREE.Vector3(.30,-.48+i*.014,-.66+i*.012),new THREE.Vector3(.30,-.466+i*.014,-.648+i*.012),.048,tape);
+ const shaftA=new THREE.Vector3(.19,-.77,-1.25),shaftB=new THREE.Vector3(.13,-.91,-1.65);
+ for(let i=0;i<3;i++){const t=.40+i*.07;rod(shaftA.clone().lerp(shaftB,t),shaftA.clone().lerp(shaftB,t+.055),.039,tape);}
  // Open elliptical double-D search coil.
  const coil=new THREE.Mesh(new THREE.TorusGeometry(.29,.022,10,56),black);coil.rotation.x=Math.PI/2;coil.scale.set(1.12,1.42,1);coil.position.set(.10,-1.10,-2.15);detector.add(coil);
  rod(new THREE.Vector3(.10,-1.10,-2.55),new THREE.Vector3(.10,-1.10,-1.75),.014,black);
@@ -77,7 +98,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(viewScene,viewCamera);raf=requestAnimationFrame(frame);
  }
  raf=requestAnimationFrame(frame);
- window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();overlay.removeEventListener('click',begin);renderer.domElement.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();for(const sc of [scene,viewScene])sc.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());grass.dispose();renderer.dispose();};
+ window.__gameCleanup=()=>{cancelAnimationFrame(raf);if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();overlay.removeEventListener('click',begin);renderer.domElement.removeEventListener('click',begin);document.removeEventListener('pointerlockchange',lock);removeEventListener('mousemove',move);removeEventListener('keydown',down);removeEventListener('keyup',up);removeEventListener('blur',blur);removeEventListener('resize',resize);const geometries=new Set(),materials=new Set();for(const sc of [scene,viewScene])sc.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());grass.dispose();wornTextures.forEach(t=>t.dispose());labelTexture.dispose();renderer.dispose();};
 })();
 </script><script>
 (()=>{
